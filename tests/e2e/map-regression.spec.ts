@@ -44,6 +44,8 @@ test('latest scenario and hospital state arrive before lazy map readiness', asyn
   await expect(page.locator('.map-header')).toContainText('Dry baseline');
   await expectRenderedMap(page);
   await expect(page.locator('.map-canvas')).toHaveAttribute('data-flood-flag', '');
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(page.locator('.metric-danger strong')).toHaveText('0');
   await page.getByRole('button', { name: 'Facilities', exact: true }).click();
   await page.getByLabel('Status for Feni General Hospital').selectOption('unavailable');
   await expect(page.locator('[data-hospital-id="H8"]')).toHaveAttribute('data-status', 'unavailable');

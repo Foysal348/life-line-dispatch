@@ -1,44 +1,44 @@
 # Bug Tracker
 
-Started: 2026-12-20. Status values: investigating, in progress, verified, blocked. Verification requires actual test evidence; a production build alone is insufficient.
+Last updated: 2026-12-20. Status values: investigating, in progress, verified, blocked. Verification requires actual test evidence; a production build alone is insufficient.
 
 | ID | Priority | Description and reproduction | Confirmed root cause | Implementation changes | Verification and result | Status |
 |---|---|---|---|---|---|---|
-| BUG-01 | P0 | Blank production map; load desktop/mobile and wait 15 seconds | Under investigation; CSS sizing and WebGL lifecycle are being measured | Pending | Pending computed-size, source-readiness, pixel, screenshot, resize, and refresh checks | Investigating |
-| BUG-02 | P0 | Map initialization/data race; throttle initialization and change scenarios during style loading | Load callback captures initial data; effects return before style readiness and are not replayed | Pending | Pending slow-load and out-of-order update tests | Investigating |
-| BUG-03 | P0 | Mobile navigation overlap; test 320–1920 px in both languages/themes | Mobile topbar changes height without resetting desktop flex basis | Pending | Pending bounding-box overlap and overflow matrix | Investigating |
-| BUG-04 | P0 | Dispatch/community state divergence; assign, depart, arrive, cancel, resolve an area incident | Assignment actions do not update community assignment/assistance history | Pending | Pending multi-incident lifecycle tests | Investigating |
-| BUG-05 | P0 | Snapshot crashes; import missing entities and invalid geographic references | Non-null UI assertions and weak relational snapshot validation | Pending | Pending invalid-import state-preservation tests | Investigating |
-| BUG-06 | P0 | Weak visual regression tests; blank canvas previously passed | Tests asserted DOM presence rather than usable dimensions and rendered features | Pending | Pending pixel/source/layout/screenshot assertions | Investigating |
-| BUG-07 | P1 | Incomplete Bengali UI; inspect every view and state | Hardcoded strings and no completeness check | Pending | Pending key-completeness and rendered workflow tests | Investigating |
-| BUG-08 | P1 | Incorrect Bengali dispatch spelling | Missing consonant in the translation catalog | Pending | Pending exact Unicode and screenshot check | Investigating |
-| BUG-09 | P1 | Language/theme not persisted; refresh offline and restart | Preferences are absent from validated local persistence | Pending | Pending valid/invalid preference recovery tests | Investigating |
-| BUG-10 | P1 | Duplicate truncated H3 labels; compare complete dataset | Eight-character prefixes are not unique | Pending | Pending uniqueness test and full-ID details | Investigating |
-| BUG-11 | P1 | Offline data-quality failure; open every section after offline reload | Required audit asset is not explicitly included; offline section coverage is incomplete | Pending | Pending offline navigation and request tests | Investigating |
-| BUG-12 | P1 | First-compatible resource selection; provide first resource farther than second | Eligible resources are not ranked by route distance/capacity/suitability | Pending | Pending nearest-feasible and uncertainty tests | Investigating |
-| BUG-13 | P1 | Scenario controls diverge after undo/redo/reset/import/load | Local model/step state is independent of active scenario | Pending | Pending external-change synchronization tests | Investigating |
-| BUG-14 | P1 | Contradictory road repair state; apply repair to manually closed road | Apply adds reopened IDs without removing manual closure IDs | Pending | Pending road-state, map, history, and snapshot tests | Investigating |
-| BUG-15 | P1 | Hospital status semantics; compare limited/overloaded/operational | All three currently have identical eligibility and explanation | Pending | Pending physical/service/capability tests | Investigating |
-| BUG-16 | P1 | Weak snapshot schema/conflict message; import inconsistent relationships | Generic assignment/activity records and no relational validation | Pending | Pending schema, uniqueness, transition, conflict, and state-preservation tests | Investigating |
-| BUG-17 | P1 | Worker cannot recover from rejected initialization; fail then restore network | Rejected network promise remains cached; no stale-response policy | Pending | Pending transient failure/retry and rapid-change tests | Investigating |
-| BUG-18 | P2 | Small typography; audit all labels in both themes/languages | Extensive 9–11 px type and marginal contrast | Pending | Pending readability, contrast, and screenshot review | Investigating |
-| BUG-19 | P2 | Raw H3 is primary identity | No human-readable sector naming/details | Pending | Pending unique descriptive labels and full-coordinate details | Investigating |
-| BUG-20 | P2 | Priority scores lack explanation | No category, factor breakdown, confidence, or heuristic label | Pending | Pending mobile/desktop explanation tests | Investigating |
-| BUG-21 | P2 | Community render scans arrays repeatedly | Linear lookups nested inside list rendering and no pagination | Pending | Pending indexed lookup and measured rendering benchmark | Investigating |
-| BUG-22 | P2 | Fenced AI JSON fails | Direct JSON.parse without safe fence extraction | Pending | Pending plain/fenced/malformed/empty/schema/timeout tests | Investigating |
-| BUG-23 | P2 | API navigation fallback risk | No explicit API navigation denylist or sensitive-response policy | Pending | Pending generated SW and online/offline API tests | Investigating |
-| BUG-24 | P2 | Fullscreen/map lifecycle unreliable | Map readiness depends on ref dependency; fullscreen exit/resize/error handling absent | Pending | Pending entry/exit/resize/unmount tests | Investigating |
-| BUG-25 | P2 | Walking repair analysis uses motor flag | Candidate filtering is hardcoded to `road.motor` | Pending | Pending directed pedestrian fixture | Investigating |
-| BUG-26 | P2 | Camp network direction may be reversed | Camp-to-community forward traversal is used for community-to-camp intent | Pending | Pending asymmetric directed fixture | Investigating |
-| BUG-27 | P3 | Documentation does not match implementation | Tracker and test documents were not updated after implementation | Pending | Pending documentation reconciliation | Investigating |
-| BUG-28 | P3 | Incomplete release regression | Full cross-viewport, offline, visual, localization, and performance matrix not yet run | Pending | Pending final release verification | Investigating |
+| BUG-01 | P0 | Blank production map after waiting | Lazy MapLibre CSS changed `.map-canvas` to `position: relative`, producing 790 x 0 px | Load-order-independent absolute sizing, usable min-height, loading/error/retry states | Production map now 790 x 780 px; real content after 15 seconds, refresh and resize | Verified |
+| BUG-02 | P0 | Map load/source race | Stale load closure and unapplied effects before style readiness | Latest-data refs, load-time replay, readiness-gated updates, cleanup | Slow lazy-module test changes scenario before readiness; latest dry data and hospital status pass | Verified |
+| BUG-03 | P0 | Mobile topbar/navigation overlap and unnamed icon buttons | Desktop flex basis persisted; hidden spans removed accessible names | Mobile flex-basis reset, touch sizing, explicit localized aria labels | 320–1920 px matrix, both languages/themes, overflow/overlap checks pass | Verified |
+| BUG-04 | P0 | Dispatch/community state divergence | Assignment state was not connected to community response derivation | Lifecycle-aware derivation, multi-incident precedence, resolution-only assistance confirmation | Unit lifecycle cases plus dispatch browser lifecycle pass | Verified |
+| BUG-05 | P0 | Snapshot-related crashes | Non-null UI assertions and incomplete relational validation | Nullable guards, explicit schemas, relationship/geographic/dataset validation | Unit malformed/relationship/conflict tests pass; browser invalid-import recovery remains in final QA | In progress |
+| BUG-06 | P0 | Blank canvas passed old visual tests | DOM presence was mistaken for geographic rendering | Dimensions, rendered-feature counts, pixel diversity, screenshots, resize/fullscreen/offline assertions | Expanded map and visual tests pass | Verified |
+| BUG-07 | P1 | Incomplete Bengali localization | Hardcoded strings and no completeness checks | Shared interpolated catalogs, panel integration, source scan | Catalog parity and hardcoded-JSX tests pass; all-screen visual review continues | In progress |
+| BUG-08 | P1 | Incorrect Bengali dispatch spelling | Missing consonant | Corrected to Unicode-escaped `ডিস্প্যাচ` | Exact catalog unit test passes; screenshot review pending | In progress |
+| BUG-09 | P1 | Language/theme not persisted | Preferences absent from storage | Validated localStorage preferences with safe fallback | Responsive language/theme test passes; offline preference test in final QA | In progress |
+| BUG-10 | P1 | Duplicate truncated H3 labels | Eight-character prefixes collide | Collision-free base-36 sector ID from full canonical H3, full ID in details | 1,116/1,116 unique sector IDs verified | Verified |
+| BUG-11 | P1 | Offline data-quality dependency | Audit asset and all-section offline behavior were not covered | Explicit audit/manifest precache and offline section suite | Every core section and audit content loads offline | Verified |
+| BUG-12 | P1 | First-compatible resource selection | No eligible-resource ranking | Evaluate all eligible resources using route distance, capacity, availability and compatibility | Nearest-feasible, inaccessible, uncertainty, boat, and fairness unit tests pass | Verified |
+| BUG-13 | P1 | Scenario controls diverged after external state changes | Independent local model/step state | Model and step derived from active scenario | Lazy-load scenario test and replay controls pass | Verified |
+| BUG-14 | P1 | Contradictory manual road closure/reopening | Repair application only appended reopen IDs | Remove manual closure on repair; distinguish model override from manual reopen | Snapshot conflict test passes; dedicated repair-history browser test pending | In progress |
+| BUG-15 | P1 | Limited/overloaded hospital semantics matched operational | No service/physical separation | Physical distance, service constraint, and operational alternative fields | Limited-service alternative unit test and hospital browser changes pass | Verified |
+| BUG-16 | P1 | Weak snapshot schema and incorrect conflict message | Generic records and no relational checks | Explicit assignment/activity schemas, IDs, versions, relationships, road/resource conflicts | Unit schema/conflict cases pass; final invalid-import browser check pending | In progress |
+| BUG-17 | P1 | Worker initialization failure cached forever | Rejected promise remained cached; worker errors persisted | Reset rejected promise, recreate failed worker, stale-request rejection, retry UI | Build and normal workflows pass; transient-failure recovery test pending | In progress |
+| BUG-18 | P2 | Small typography and contrast | Extensive 9–11 px labels | Coherent larger type scale, stronger contrast, touch targets | Axe serious/critical check passes; full visual/theme review continues | In progress |
+| BUG-19 | P2 | Raw H3 was primary identity | No descriptive identity | Unique sector labels, no invented village names, coordinates/full H3 in details | Dataset-wide uniqueness and rendered list checks pass | Verified |
+| BUG-20 | P2 | Priority score unexplained | No category/factor/confidence breakdown | Localized categories, score factors, history, confidence and heuristic warning | Unit scoring plus mobile/desktop details present; visual review continues | In progress |
+| BUG-21 | P2 | Community list repeated scans | Nested linear lookups and unpaginated rendering | Indexed records, memoized priorities, 50-row pagination | Unit/data checks pass; actual render benchmark pending | In progress |
+| BUG-22 | P2 | Fenced AI JSON parsing failure | Direct JSON.parse | Safe plain/fenced extraction and schema validation | Plain/fenced/malformed/empty/schema/credential/failure unit tests pass | Verified |
+| BUG-23 | P2 | API navigation fallback and caching risk | No explicit API denylist/policy | `/api/` navigation denylist and no runtime API caching | PWA build contains policy; direct online/offline API test pending | In progress |
+| BUG-24 | P2 | Fullscreen/map lifecycle | Ref-based readiness and incomplete fullscreen handling | Ready state, ResizeObserver, fullscreen events, capability/error handling, cleanup | Entry/exit/resize/refresh and failure-state browser tests pass | Verified |
+| BUG-25 | P2 | Walking repairs hardcoded motor eligibility | Candidate filters used `road.motor` | `vehicleAllows` profile-aware filtering | Pedestrian-only fixture passes | Verified |
+| BUG-26 | P2 | Camp direction reversed for intended community-to-camp metric | Forward traversal from camp | Reverse traversal from camp | Asymmetric directed fixture passes | Verified |
+| BUG-27 | P3 | Documentation lagged implementation | Tracker/test docs not updated after milestones | Active reconciliation and checkpoint records | Documentation remains in progress during sprint | In progress |
+| BUG-28 | P3 | Incomplete release regression | No full visual/offline/performance matrix | Expanded unit/browser suites; final QA remains | 35/35 unit and 11/11 browser tests at this milestone | In progress |
 
-## Additional defects discovered during this sprint
+## Additional defects discovered
 
-| ID | Description | Resolution |
-|---|---|---|
-| BUG-29 | Population polygons initially used the road delta decoder, producing geographic streaks | Absolute polygon decoding and ring closure implemented; packaged-data regression test added |
+| ID | Description | Resolution and verification | Status |
+|---|---|---|---|
+| BUG-29 | Population polygons used the road delta decoder, causing geographic streaks | Separate absolute polygon decoder, ring closure, packaged-data bounds tests; corrected screenshots inspected | Verified |
 
-## Last confirmed operation before sprint
+## Current verification boundary
 
-The existing repository was at `d95e603` with uncommitted application work. After preserving and reviewing that work, `npm test` passed 20 tests in 7 files and `npm run build` completed. Browser evidence had passed 6 tests, but those tests did not prove actual map content or all offline sections.
+The project is preserved on GitHub. Current automated checkpoint is 35/35 unit tests and 11/11 browser tests. This is not yet a release-readiness claim: final invalid-import, transient-worker, API, performance, branding, and all-screen visual checks remain.

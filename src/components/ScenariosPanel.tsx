@@ -43,7 +43,7 @@ export function ScenariosPanel() {
   };
   const replay = (nextStep: number, nextModel = model) => {
     const flag = nextStep === 0 ? null : nextStep === 1 ? modelFlags[nextModel].peak : modelFlags[nextModel].late;
-    state.updateScenario({ floodFlag: flag, name: `${nextStep === 0 ? t('dry') : nextStep === 1 ? t('peakDates') : t('lateDates')} — ${nextModel}` }, 'Historical replay step changed');
+    state.updateScenario({ floodFlag: flag, name: `${nextStep === 0 ? t('dryBaseline') : nextStep === 1 ? t('peakDates') : t('lateDates')} — ${nextModel}` }, 'Historical replay step changed');
   };
   return <>
     <div className="panel-intro"><h1>{t('scenarioLab')}</h1><p>{t('scenarioIntro')}</p></div>

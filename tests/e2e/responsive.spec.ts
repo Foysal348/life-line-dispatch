@@ -23,7 +23,7 @@ test('responsive controls do not overlap or create page overflow across the brea
   }
   await page.setViewportSize({ width: 375, height: 800 });
   await page.getByTitle('Language').click();
-  await page.getByTitle('Toggle theme').click();
+  await page.getByTestId('theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
