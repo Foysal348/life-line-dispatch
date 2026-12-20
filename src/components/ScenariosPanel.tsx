@@ -1,0 +1,76 @@
+import { useRef, useState } from 'react';
+import { Download, Redo2, RotateCcw, Save, Undo2, Upload } from 'lucide-react';
+import { useAppStore } from '../store/useAppStore';
+import type { FloodFlag } from '../data/types';
+import { parseSnapshot, snapshotConflict, type Snapshot } from '../domain/snapshot';
+import { downloadText } from '../utils/export';
+import { Badge, Section } from './UI';
+import { useT } from '../i18n/useTranslation';
+
+const modelFlags: Record<string, { peak: FloodFlag; late: FloodFlag }> = {
+  satellite: { peak: 'sat_peak', late: 'sat_late' },
+  depth: { peak: 'dep_peak', late: 'dep_late' },
+  terrain: { peak: 'dem_peak', late: 'dem_late' },
+};
+
+export function ScenariosPanel() {
+  const state = useAppStore();
+  const t = useT();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const model = Object.entries(modelFlags).find(([, flags]) => Object.values(flags).includes(state.scenario.floodFlag as FloodFlag))?.[0] ?? 'depth';
+  const step = state.scenario.floodFlag === null ? 0 : state.scenario.floodFlag.endsWith('peak') ? 1 : 2;
+  const [pendingSnapshot, setPendingSnapshot] = useState<Snapshot | null>(null);
+  const [station, setStation] = useState('Muhuri at Parshuram');
+  const [level, setLevel] = useState('');
+  const [observedAt, setObservedAt] = useState('2024-08-24T12:00');
+  const exportSnapshot = () => {
+    const snapshot: Snapshot = {
+      format: 'life-line-dispatch-snapshot', version: 1, exportedAt: new Date().toISOString(),
+      dataset: { district: 'Feni', version: 1, sourceSha256: String(state.network?.provenance.sourceSha256 ?? '') },
+      scenario: state.scenario, incidents: state.incidents, resources: state.resources,
+      assignments: state.assignments, activity: state.activity, communities: state.communities,
+      observations: state.observations, savedScenarios: state.savedScenarios,
+    };
+    downloadText(`life-line-${Date.now()}.json`, JSON.stringify(snapshot, null, 2), 'application/json');
+  };
+  const readSnapshot = async (file: File) => {
+    try {
+      const snapshot = parseSnapshot(await file.text(), state.network ?? undefined);
+      if (snapshotConflict(snapshot, state.scenario)) setPendingSnapshot(snapshot);
+      else state.importSnapshot(snapshot);
+    } catch (error) { alert(`${t('snapshotError')} ${error instanceof Error ? error.message : ''}`); }
+    if (fileInput.current) fileInput.current.value = '';
+  };
+  const replay = (nextStep: number, nextModel = model) => {
+    const flag = nextStep === 0 ? null : nextStep === 1 ? modelFlags[nextModel].peak : modelFlags[nextModel].late;
+    state.updateScenario({ floodFlag: flag, name: `${nextStep === 0 ? t('dry') : nextStep === 1 ? t('peakDates') : t('lateDates')} — ${nextModel}` }, 'Historical replay step changed');
+  };
+  return <>
+    <div className="panel-intro"><h1>{t('scenarioLab')}</h1><p>{t('scenarioIntro')}</p></div>
+    <Section title={t('historicalReplay')} description={t('historicalReplayDesc')}>
+      <div className="segmented">{Object.keys(modelFlags).map((key) => <button key={key} className={model === key ? 'active' : ''} onClick={() => replay(step, key)}>{key}</button>)}</div>
+      <input className="timeline-slider" type="range" min="0" max="2" step="1" value={step} onChange={(event) => replay(Number(event.target.value))} aria-label={t('replayStep')} />
+      <div className="timeline-labels"><span>{t('dry')}</span><span>{t('peakDates')}</span><span>{t('lateDates')}</span></div>
+      <div className="scenario-summary"><Badge tone="info">{state.scenario.floodFlag ?? 'dry'}</Badge><strong>{state.scenario.name}</strong><span>{state.scenario.closedRoads.length} / {state.scenario.reopenedRoads.length}</span></div>
+    </Section>
+    <Section title={t('scenarioControls')}>
+      <label className="field">{t('vehicleProfile')}<select value={state.scenario.vehicle} onChange={(event) => state.updateScenario({ vehicle: event.target.value as typeof state.scenario.vehicle }, 'Vehicle profile changed')}><option value="ambulance">{t('motorAmbulance')}</option><option value="rescue">{t('rescueVehicle')}</option><option value="engineering">{t('engineeringVehicle')}</option><option value="relief">{t('reliefTransport')}</option><option value="foot">{t('walkingNetwork')}</option></select></label>
+      <div className="button-grid"><button className="button secondary" disabled={!state.past.length} onClick={state.undo}><Undo2 size={15} />{t('undo')}</button><button className="button secondary" disabled={!state.future.length} onClick={state.redo}><Redo2 size={15} />{t('redo')}</button><button className="button secondary" onClick={state.resetScenario}><RotateCcw size={15} />{t('reset')}</button><button className="button secondary" onClick={state.saveScenario}><Save size={15} />{t('saveCopy')}</button></div>
+      {state.savedScenarios.length > 0 && <div className="saved-list">{state.savedScenarios.map((scenario) => <button key={scenario.id} onClick={() => state.updateScenario(scenario, 'Saved scenario loaded')}>{scenario.name}<Badge>{scenario.floodFlag ?? 'dry'}</Badge></button>)}</div>}
+    </Section>
+    <Section title={t('offlineHandover')} description={t('offlineHandoverDesc')}>
+      <div className="button-grid"><button className="button primary" onClick={exportSnapshot} disabled={!state.network}><Download size={15} />{t('exportSnapshot')}</button><button className="button secondary" onClick={() => fileInput.current?.click()}><Upload size={15} />{t('importSnapshot')}</button></div>
+      <input ref={fileInput} hidden type="file" accept="application/json" onChange={(event) => { const file = event.target.files?.[0]; if (file) void readSnapshot(file); }} />
+      {pendingSnapshot && <div className="conflict-box"><strong>{t('conflictDetected')}</strong><p>{t('conflictExplanation')}</p><button className="button secondary" onClick={() => { state.importSnapshot({ ...pendingSnapshot, scenario: { ...pendingSnapshot.scenario, id: crypto.randomUUID(), name: `${pendingSnapshot.scenario.name} imported copy` } }); setPendingSnapshot(null); }}>{t('importCopy')}</button><button className="button danger" onClick={() => { state.importSnapshot(pendingSnapshot); setPendingSnapshot(null); }}>{t('replaceCurrent')}</button><button className="button text" onClick={() => setPendingSnapshot(null)}>{t('cancel')}</button></div>}
+    </Section>
+    <Section title={t('manualRiver')} description={t('manualRiverDesc')}>
+      <form onSubmit={(event) => { event.preventDefault(); if (!level) return; state.addObservation({ id: crypto.randomUUID(), station, levelM: Number(level), observedAt: new Date(observedAt).toISOString(), source: 'manual' }); setLevel(''); }}>
+        <label className="field">{t('station')}<input value={station} onChange={(event) => setStation(event.target.value)} required /></label>
+        <label className="field">{t('waterLevel')}<input type="number" step="0.01" min="0" value={level} onChange={(event) => setLevel(event.target.value)} required /></label>
+        <label className="field">{t('observedAt')}<input type="datetime-local" value={observedAt} onChange={(event) => setObservedAt(event.target.value)} required /></label>
+        <button className="button primary" type="submit">{t('addObservation')}</button>
+      </form>
+      {state.observations.map((item) => <div className="observation" key={item.id}><strong>{item.station}: {item.levelM.toFixed(2)} m</strong><span>{new Date(item.observedAt).toLocaleString('en-GB')} · {t('manual')}</span></div>)}
+    </Section>
+  </>;
+}

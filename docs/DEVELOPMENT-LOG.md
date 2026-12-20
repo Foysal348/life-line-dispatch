@@ -11,4 +11,4 @@
 
 ## Verification boundary
 
-No application tests or performance benchmarks have been run at this initial documentation point. Later entries must record actual commands and outcomes.
+The initial audit was followed by application implementation. Current recovery checkpoint: 35/35 unit tests and production build pass; 9/11 browser tests pass. Two browser failures remain documented in `TEST-RESULTS.md`. The map CSS collapse was reproduced at 790 x 0 px and corrected to 790 x 780 px. This is an intermediate development milestone, not release readiness.

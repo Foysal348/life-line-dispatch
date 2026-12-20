@@ -69,6 +69,11 @@ export interface AreaAccess {
   distanceM: number | null;
   baselineDistanceM: number | null;
   hospitalId: string | null;
+  hospitalStatus: HospitalStatus | null;
+  physicalHospitalDistanceM: number | null;
+  serviceConstraint: 'limited-services' | 'overloaded' | null;
+  alternativeHospitalId: string | null;
+  alternativeDistanceM: number | null;
 }
 
 export interface AccessSummary {
@@ -82,6 +87,7 @@ export interface AccessSummary {
   uncertainPopulation: number;
   reachableAreas: number;
   newlyDisconnectedAreas: number;
+  serviceConstrainedPopulation: number;
 }
 
 export interface AccessResult {

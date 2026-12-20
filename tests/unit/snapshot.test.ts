@@ -4,6 +4,7 @@ import { baselineScenario } from '../../src/engines/accessibility';
 
 const valid = {
   format: 'life-line-dispatch-snapshot', version: 1, exportedAt: '2026-12-20T00:00:00.000Z',
+  dataset: { district: 'Feni', version: 1, sourceSha256: 'a'.repeat(64) },
   scenario: baselineScenario(), incidents: [], resources: [], assignments: [], activity: [],
 };
 
@@ -13,6 +14,22 @@ describe('snapshot safety', () => {
     expect(() => parseSnapshot('{')).toThrow('valid JSON');
     expect(() => parseSnapshot(JSON.stringify({ ...valid, scenario: { ...valid.scenario, vehicle: 'aircraft' } }))).toThrow('validation failed');
   });
+  it('rejects duplicate entities and missing assignment relationships', () => {
+    const incident = { id: 'I1', title: 'Need', areaId: 'A', junction: null, population: 1, urgency: 3, createdAt: '2026-12-20T00:00:00.000Z', previousAssistance: false, requiredCapabilities: [], status: 'waiting', verified: true, source: 'manual' };
+    const resource = { id: 'R1', name: 'Team', type: 'medical', junction: 0, capacity: 2, capabilities: [], available: true, simulated: true };
+    const assignment = { id: 'X1', incidentId: 'missing', resourceId: 'R1', status: 'assigned', assignedAt: '2026-12-20T00:00:00.000Z' };
+    expect(() => parseSnapshot(JSON.stringify({ ...valid, incidents: [incident, incident] }))).toThrow('Duplicate incident');
+    expect(() => parseSnapshot(JSON.stringify({ ...valid, incidents: [incident], resources: [resource], assignments: [assignment] }))).toThrow('missing incident');
+  });
+
+  it('rejects active resource conflicts and contradictory road state', () => {
+    const incident = { id: 'I1', title: 'Need', areaId: 'A', junction: null, population: 1, urgency: 3, createdAt: '2026-12-20T00:00:00.000Z', previousAssistance: false, requiredCapabilities: [], status: 'assigned', verified: true, source: 'manual' };
+    const resource = { id: 'R1', name: 'Team', type: 'medical', junction: 0, capacity: 2, capabilities: [], available: false, simulated: true };
+    const assignments = [0, 1].map((index) => ({ id: `X${index}`, incidentId: 'I1', resourceId: 'R1', status: 'assigned', assignedAt: '2026-12-20T00:00:00.000Z' }));
+    expect(() => parseSnapshot(JSON.stringify({ ...valid, incidents: [incident], resources: [resource], assignments }))).toThrow('conflicting active resource');
+    expect(() => parseSnapshot(JSON.stringify({ ...valid, scenario: { ...valid.scenario, closedRoads: [1], reopenedRoads: [1] } }))).toThrow('closed and reopened');
+  });
+
   it('detects conflicting versions of the same scenario', () => {
     expect(snapshotConflict(parseSnapshot(JSON.stringify(valid)), baselineScenario({ closedRoads: [1] }))).toBe(true);
     expect(snapshotConflict(parseSnapshot(JSON.stringify(valid)), baselineScenario())).toBe(false);

@@ -7,7 +7,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['data/feni.json', 'data/upazilas.geojson', 'icon.svg'],
+      includeAssets: ['data/feni.json', 'data/upazilas.geojson', 'data/audit.json', 'data/manifest.json', 'icon.svg'],
       manifest: {
         name: 'Life Line Dispatch',
         short_name: 'Life Line',
@@ -20,6 +20,8 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        runtimeCaching: [],
       },
     }),
   ],

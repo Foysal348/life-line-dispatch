@@ -33,6 +33,14 @@ export function decodeGeometry(values: number[]): [number, number][] {
 
 const round5 = (value: number) => Math.round(value * 100000) / 100000;
 
+export function decodePolygon(values: number[]): [number, number][] {
+  if (values.length < 6 || values.length % 2 !== 0) throw new Error('Invalid encoded polygon');
+  const points: [number, number][] = [];
+  for (let index = 0; index < values.length; index += 2) points.push([values[index] / 100000, values[index + 1] / 100000]);
+  if (points[0][0] !== points[points.length - 1][0] || points[0][1] !== points[points.length - 1][1]) points.push([...points[0]]);
+  return points;
+}
+
 export function parseNetwork(compact: CompactNetwork): NetworkData {
   if (compact.version !== 1 || compact.district !== 'Feni') throw new Error('Unsupported network package');
   const junctions = Array.from({ length: compact.junctionCount }, (_, id) => ({ id, lon: Number.NaN, lat: Number.NaN }));
@@ -61,7 +69,7 @@ export function parseNetwork(compact: CompactNetwork): NetworkData {
     roads,
     hospitals: compact.hospitals.map(([id, name, kind, lon, lat, junction]) => ({ id, name, kind, lon, lat, junction })),
     areas: compact.areas.map(([id, population, lon, lat, upazila, junction, polygon]) => ({
-      id, population, lon, lat, upazila, junction: junction < 0 ? null : junction, polygon: decodeGeometry(polygon),
+      id, population, lon, lat, upazila, junction: junction < 0 ? null : junction, polygon: decodePolygon(polygon),
     })),
     provenance: compact.provenance,
   };

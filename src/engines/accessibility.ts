@@ -10,11 +10,12 @@ export function baselineScenario(overrides: Partial<Scenario> = {}): Scenario {
   };
 }
 
-export function eligibleHospitalSources(network: NetworkData, scenario: Scenario, includeUnknown = false) {
+export function eligibleHospitalSources(network: NetworkData, scenario: Scenario, includeUnknown = false, operationalOnly = false, physicalOnly = false) {
   return network.hospitals.flatMap((hospital, hospitalIndex) => {
     if (hospital.kind !== 'district' && hospital.kind !== 'upazila') return [];
     const status = scenario.hospitalStatuses[hospital.id] ?? 'operational';
-    if (status === 'unavailable' || status === 'inaccessible' || (status === 'unknown' && !includeUnknown)) return [];
+    if (!physicalOnly && (status === 'unavailable' || status === 'inaccessible' || (status === 'unknown' && !includeUnknown))) return [];
+    if (operationalOnly && status !== 'operational') return [];
     return [{ junction: hospital.junction, hospitalIndex }];
   });
 }
@@ -23,14 +24,18 @@ export function computeAccessibility(network: NetworkData, scenario: Scenario): 
   const started = performance.now();
   const baseline = baselineScenario({ vehicle: scenario.vehicle });
   const baselinePath = multiSourceDijkstra(buildGraph(network, baseline), eligibleHospitalSources(network, baseline));
-  const currentPath = multiSourceDijkstra(buildGraph(network, scenario), eligibleHospitalSources(network, scenario));
+  const graph = buildGraph(network, scenario);
+  const currentPath = multiSourceDijkstra(graph, eligibleHospitalSources(network, scenario));
+  const physicalPath = multiSourceDijkstra(graph, eligibleHospitalSources(network, scenario, false, false, true));
+  const hasConstrainedHospital = network.hospitals.some((hospital) => ['limited', 'overloaded'].includes(scenario.hospitalStatuses[hospital.id] ?? 'operational'));
+  const operationalPath = hasConstrainedHospital ? multiSourceDijkstra(graph, eligibleHospitalSources(network, scenario, false, true)) : null;
   const hasUnknownHospital = network.hospitals.some((hospital) => scenario.hospitalStatuses[hospital.id] === 'unknown');
   const uncertainPath = hasUnknownHospital
     ? multiSourceDijkstra(buildGraph(network, scenario), eligibleHospitalSources(network, scenario, true))
     : null;
   const areas: AreaAccess[] = network.areas.map((area) => {
     if (area.junction === null) {
-      return { areaId: area.id, status: 'no-road', baselineReachable: false, reachable: false, distanceM: null, baselineDistanceM: null, hospitalId: null };
+      return { areaId: area.id, status: 'no-road', baselineReachable: false, reachable: false, distanceM: null, baselineDistanceM: null, hospitalId: null, hospitalStatus: null, physicalHospitalDistanceM: null, serviceConstraint: null, alternativeHospitalId: null, alternativeDistanceM: null };
     }
     const baselineDistance = baselinePath.distances[area.junction];
     const distance = currentPath.distances[area.junction];
@@ -41,17 +46,27 @@ export function computeAccessibility(network: NetworkData, scenario: Scenario): 
     const status = reachable
       ? baselineReachable ? 'reachable' : 'restored'
       : potentiallyReachable ? 'unknown' : baselineReachable ? 'newly-disconnected' : 'previously-disconnected';
+    const hospitalId = hospitalIndex >= 0 ? network.hospitals[hospitalIndex].id : null;
+    const hospitalStatus = hospitalId ? scenario.hospitalStatuses[hospitalId] ?? 'operational' : null;
+    const alternativeIndex = operationalPath?.nearestHospitals[area.junction] ?? -1;
+    const alternativeDistance = operationalPath?.distances[area.junction] ?? Number.POSITIVE_INFINITY;
     return {
       areaId: area.id, status, baselineReachable, reachable,
       distanceM: reachable ? distance : null,
       baselineDistanceM: baselineReachable ? baselineDistance : null,
-      hospitalId: hospitalIndex >= 0 ? network.hospitals[hospitalIndex].id : null,
+      hospitalId, hospitalStatus,
+      physicalHospitalDistanceM: Number.isFinite(physicalPath.distances[area.junction]) ? physicalPath.distances[area.junction] : null,
+      serviceConstraint: hospitalStatus === 'limited' ? 'limited-services' : hospitalStatus === 'overloaded' ? 'overloaded' : null,
+      alternativeHospitalId: hospitalStatus === 'limited' || hospitalStatus === 'overloaded'
+        ? alternativeIndex >= 0 && Number.isFinite(alternativeDistance) ? network.hospitals[alternativeIndex].id : null : null,
+      alternativeDistanceM: hospitalStatus === 'limited' || hospitalStatus === 'overloaded'
+        ? Number.isFinite(alternativeDistance) ? alternativeDistance : null : null,
     };
   });
   const summary = {
     totalPopulation: 0, reachablePopulation: 0, baselineReachablePopulation: 0,
     newlyDisconnectedPopulation: 0, previouslyDisconnectedPopulation: 0, restoredPopulation: 0,
-    noRoadPopulation: 0, uncertainPopulation: 0, reachableAreas: 0, newlyDisconnectedAreas: 0,
+    noRoadPopulation: 0, uncertainPopulation: 0, reachableAreas: 0, newlyDisconnectedAreas: 0, serviceConstrainedPopulation: 0,
   };
   const byUpazila: AccessResult['byUpazila'] = {};
   const accessByArea = new Map(areas.map((access) => [access.areaId, access]));
@@ -65,6 +80,7 @@ export function computeAccessibility(network: NetworkData, scenario: Scenario): 
     }
     if (access.status === 'previously-disconnected') summary.previouslyDisconnectedPopulation += area.population;
     if (access.status === 'restored') summary.restoredPopulation += area.population;
+    if (access.serviceConstraint) summary.serviceConstrainedPopulation += area.population;
     if (access.status === 'no-road') summary.noRoadPopulation += area.population;
     if (access.status === 'no-road' || access.status === 'unknown') summary.uncertainPopulation += area.population;
     const group = byUpazila[area.upazila] ??= { total: 0, reachable: 0, newlyDisconnected: 0 };
@@ -86,4 +102,28 @@ export function pathForArea(network: NetworkData, result: AccessResult, areaId: 
     seen.add(node); roads.push(result.previousRoads[node]); node = result.previousNodes[node]; nodes.push(node);
   }
   return { roads, nodes, hospitalId: result.areas.find((item) => item.areaId === areaId)?.hospitalId ?? null };
+}
+
+export interface AlternativeRoute { roadIds: number[]; distanceM: number; hospitalId: string | null }
+
+export function findAlternativeRoute(network: NetworkData, scenario: Scenario, areaId: string): AlternativeRoute | null {
+  const baseline = computeAccessibility(network, scenario);
+  const current = baseline.areas.find((area) => area.areaId === areaId);
+  const basePath = pathForArea(network, baseline, areaId);
+  if (!current?.reachable || current.distanceM === null || !basePath) return null;
+  let best: AlternativeRoute | null = null;
+  for (const blockedRoad of basePath.roads) {
+    const modified = {
+      ...scenario,
+      closedRoads: [...new Set([...scenario.closedRoads, blockedRoad])],
+      reopenedRoads: scenario.reopenedRoads.filter((id) => id !== blockedRoad),
+    };
+    const candidate = computeAccessibility(network, modified);
+    const area = candidate.areas.find((item) => item.areaId === areaId)!;
+    const path = pathForArea(network, candidate, areaId);
+    if (area.reachable && area.distanceM !== null && path && (!best || area.distanceM < best.distanceM)) {
+      best = { roadIds: path.roads, distanceM: area.distanceM, hospitalId: area.hospitalId };
+    }
+  }
+  return best;
 }

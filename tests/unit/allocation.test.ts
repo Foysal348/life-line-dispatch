@@ -26,6 +26,25 @@ describe('allocation recommendations', () => {
     expect(result[0].incidentId).toBe('small-waiting');
   });
 
+  it('selects the nearest feasible compatible resource rather than the first one', () => {
+    const request = incident('nearest', 4, '2024-08-24T10:00:00.000Z');
+    const distances = { R1: new Float64Array([0, 9000]), R2: new Float64Array([0, 500]) };
+    const result = recommendAllocations([request], [resource('R1'), resource('R2')], Date.parse('2024-08-24T12:00:00.000Z'), distances);
+    expect(result[0].resourceId).toBe('R2');
+    expect(result[0].distanceM).toBe(500);
+  });
+
+  it('requires a road route for ambulances but not for boats', () => {
+    const request = { ...incident('route', 4, '2024-08-24T10:00:00.000Z'), requiredCapabilities: ['water-rescue'] };
+    const ambulance = { ...resource('road-resource'), type: 'ambulance' as const, capabilities: ['water-rescue'] };
+    const boat = { ...resource('boat-resource'), type: 'boat' as const, capabilities: ['water-rescue'] };
+    const distances = { 'road-resource': new Float64Array([0, Number.POSITIVE_INFINITY]), 'boat-resource': new Float64Array([0, Number.POSITIVE_INFINITY]) };
+    const result = recommendAllocations([request], [ambulance, boat], Date.parse('2024-08-24T12:00:00.000Z'), distances);
+    expect(result).toHaveLength(1);
+    expect(result[0].resourceId).toBe('boat-resource');
+    expect(result[0].explanation.join(' ')).toContain('navigability is not inferred');
+  });
+
   it('does not recommend incompatible or unverified requests', () => {
     const unverified = { ...incident('draft', 5, '2024-08-24T10:00:00.000Z'), verified: false };
     expect(recommendAllocations([unverified], [resource('R1')])).toEqual([]);

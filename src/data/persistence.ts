@@ -1,13 +1,18 @@
 import { openDB } from 'idb';
 import type { Incident, Resource } from '../engines/allocation';
 import type { Scenario } from './types';
+import type { CommunityRecord, RiverObservation } from './simulation';
+import type { Activity, Assignment } from '../domain/operations';
 
 export interface PersistedState {
   scenario: Scenario;
   incidents: Incident[];
   resources: Resource[];
-  assignments: unknown[];
-  activity: unknown[];
+  assignments: Assignment[];
+  activity: Activity[];
+  communities?: CommunityRecord[];
+  observations?: RiverObservation[];
+  savedScenarios?: Scenario[];
   updatedAt: string;
 }
 

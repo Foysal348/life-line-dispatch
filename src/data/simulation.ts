@@ -3,6 +3,7 @@ import type { Incident, Resource } from '../engines/allocation';
 import type { NetworkData } from './types';
 
 export const SIMULATION_NOW = '2024-08-24T12:00:00.000Z';
+export interface RiverObservation { id: string; station: string; levelM: number; observedAt: string; source: 'manual' }
 
 export interface CommunityRecord {
   areaId: string;

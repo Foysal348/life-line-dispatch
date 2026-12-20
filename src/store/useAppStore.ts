@@ -2,20 +2,16 @@ import { create } from 'zustand';
 import type { AccessResult, GeoBoundaryCollection, HospitalStatus, NetworkData, Scenario } from '../data/types';
 import { baselineScenario } from '../engines/accessibility';
 import type { Incident, Resource } from '../engines/allocation';
-import { createCampCandidates, createCommunityRecords, createSimulatedIncidents, createSimulatedResources, type CommunityRecord } from '../data/simulation';
+import { createCampCandidates, createCommunityRecords, createSimulatedIncidents, createSimulatedResources, type CommunityRecord, type RiverObservation } from '../data/simulation';
 import { loadNetwork } from '../data/network';
 import { loadOperations, saveOperations } from '../data/persistence';
+import { loadPreferences } from '../data/preferences';
 import type { Language } from '../i18n/messages';
 import type { Snapshot } from '../domain/snapshot';
+import type { Activity, Assignment, AssignmentStatus } from '../domain/operations';
 
 export type View = 'overview' | 'communities' | 'dispatch' | 'infrastructure' | 'facilities' | 'scenarios' | 'reports' | 'quality';
-export type AssignmentStatus = 'assigned' | 'departed' | 'arrived' | 'resolved' | 'cancelled';
-export interface Assignment {
-  id: string; incidentId: string; resourceId: string; status: AssignmentStatus;
-  assignedAt: string; departedAt?: string; arrivedAt?: string; resolvedAt?: string; cancelledAt?: string;
-}
-export interface Activity { id: string; timestamp: string; action: string; detail: string }
-export interface RiverObservation { id: string; station: string; levelM: number; observedAt: string; source: 'manual' }
+export type { Activity, Assignment, AssignmentStatus } from '../domain/operations';
 
 const initialScenario = baselineScenario({ id: 'feni-2024', name: 'Feni 2024 practice', floodFlag: 'dep_peak' });
 
@@ -28,6 +24,8 @@ interface AppState {
   scenario: Scenario;
   access: AccessResult | null;
   analysisBusy: boolean;
+  analysisError: string | null;
+  analysisRevision: number;
   view: View;
   selectedAreaId: string | null;
   selectedRoadId: number | null;
@@ -46,6 +44,8 @@ interface AppState {
   savedScenarios: Scenario[];
   initialize: () => Promise<void>;
   setAccess: (access: AccessResult | null, busy?: boolean) => void;
+  setAnalysisError: (message: string | null) => void;
+  retryAnalysis: () => void;
   setView: (view: View) => void;
   setLanguage: (language: Language) => void;
   setTheme: (theme: 'light' | 'dark') => void;
@@ -75,8 +75,8 @@ function activity(action: string, detail: string): Activity {
 
 export const useAppStore = create<AppState>((set, get) => ({
   network: null, boundaries: null, loading: true, error: null, notice: null,
-  scenario: initialScenario, access: null, analysisBusy: true, view: 'overview', selectedAreaId: null, selectedRoadId: null,
-  language: 'en', theme: 'light', online: navigator.onLine,
+  scenario: initialScenario, access: null, analysisBusy: true, analysisError: null, analysisRevision: 0, view: 'overview', selectedAreaId: null, selectedRoadId: null,
+  ...loadPreferences(), online: navigator.onLine,
   incidents: [], resources: [], assignments: [], activity: [], communities: [], camps: [], observations: [],
   past: [], future: [], savedScenarios: [],
   initialize: async () => {
@@ -91,11 +91,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         resources: persisted?.resources ?? simulatedResources,
         assignments: (persisted?.assignments ?? []) as Assignment[],
         activity: (persisted?.activity ?? [activity('Simulation initialized', 'Historical Feni data and simulated operational overlays loaded')]) as Activity[],
-        communities: createCommunityRecords(network), camps: createCampCandidates(network),
+        communities: persisted?.communities ?? createCommunityRecords(network), camps: createCampCandidates(network),
+        observations: persisted?.observations ?? [], savedScenarios: persisted?.savedScenarios ?? [],
       });
     } catch (error) { set({ loading: false, error: error instanceof Error ? error.message : 'Initialization failed' }); }
   },
-  setAccess: (access, busy = false) => set({ access, analysisBusy: busy }),
+  setAccess: (access, busy = false) => set({ access, analysisBusy: busy, analysisError: null }),
+  setAnalysisError: (analysisError) => set({ analysisError, analysisBusy: false }),
+  retryAnalysis: () => set({ analysisRevision: get().analysisRevision + 1, analysisError: null, analysisBusy: true }),
   setView: (view) => set({ view }), setLanguage: (language) => set({ language }), setTheme: (theme) => set({ theme }),
   setOnline: (online) => set({ online }), selectArea: (selectedAreaId) => set({ selectedAreaId }), selectRoad: (selectedRoadId) => set({ selectedRoadId }),
   updateScenario: (change, action = 'Scenario updated') => {
@@ -110,7 +113,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     const road = get().network?.roads[roadId];
     const modelClosed = road && scenario.floodFlag ? road.flags[scenario.floodFlag] : false;
     const effectivelyClosed = (closed.has(roadId) || Boolean(modelClosed)) && !reopened.has(roadId);
-    if (effectivelyClosed) { closed.delete(roadId); reopened.add(roadId); } else { closed.add(roadId); reopened.delete(roadId); }
+    if (effectivelyClosed) {
+      closed.delete(roadId);
+      if (modelClosed) reopened.add(roadId); else reopened.delete(roadId);
+    } else { closed.add(roadId); reopened.delete(roadId); }
     get().updateScenario({ closedRoads: [...closed], reopenedRoads: [...reopened], mode: 'user-defined' }, effectivelyClosed ? 'Road reopened' : 'Road closed');
   },
   setHospitalStatus: (hospitalId, status) => {
@@ -129,7 +135,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   resetScenario: () => get().updateScenario({ ...initialScenario }, 'Scenario reset'),
   saveScenario: () => {
     const scenario = { ...get().scenario, id: crypto.randomUUID(), name: `${get().scenario.name} copy` };
-    set({ savedScenarios: [...get().savedScenarios, scenario], notice: 'Scenario saved locally in this session' });
+    set({ savedScenarios: [...get().savedScenarios, scenario], notice: 'scenarioSaved' });
   },
   addIncident: (incident) => set({ incidents: [incident, ...get().incidents], activity: [activity('Incident created', incident.title), ...get().activity] }),
   verifyIncident: (id) => set({
@@ -142,10 +148,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     const resource = state.resources.find((item) => item.id === resourceId);
     const conflict = state.assignments.some((item) => item.resourceId === resourceId && ['assigned', 'departed', 'arrived'].includes(item.status));
     if (!incident || !resource || !resource.available || conflict || incident.status !== 'waiting' || !incident.verified) {
-      set({ notice: 'Assignment rejected: resource or incident is not available' }); return;
+      set({ notice: 'assignmentUnavailable' }); return;
     }
     if (!incident.requiredCapabilities.every((capability) => resource.capabilities.includes(capability))) {
-      set({ notice: 'Assignment rejected: resource capabilities do not match' }); return;
+      set({ notice: 'capabilityMismatch' }); return;
     }
     const assignment: Assignment = { id: crypto.randomUUID(), incidentId, resourceId, status: 'assigned', assignedAt: new Date().toISOString() };
     set({
@@ -159,14 +165,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     const state = get(); const current = state.assignments.find((item) => item.id === id);
     if (!current) return;
     const allowed: Record<AssignmentStatus, AssignmentStatus[]> = { assigned: ['departed', 'cancelled'], departed: ['arrived', 'cancelled'], arrived: ['resolved', 'cancelled'], resolved: [], cancelled: [] };
-    if (!allowed[current.status].includes(status)) { set({ notice: `Invalid transition from ${current.status} to ${status}` }); return; }
+    if (!allowed[current.status].includes(status)) { set({ notice: 'invalidTransition' }); return; }
     const timestamp = new Date().toISOString();
     const assignments = state.assignments.map((item) => item.id === id ? { ...item, status, [`${status}At`]: timestamp } : item);
+    const incident = state.incidents.find((item) => item.id === current.incidentId);
     const finished = status === 'resolved' || status === 'cancelled';
     set({
       assignments,
       resources: finished ? state.resources.map((item) => item.id === current.resourceId ? { ...item, available: true } : item) : state.resources,
       incidents: finished ? state.incidents.map((item) => item.id === current.incidentId ? { ...item, status: status === 'resolved' ? 'resolved' : 'waiting' } : item) : state.incidents,
+      communities: status === 'resolved' && incident ? state.communities.map((item) => item.areaId === incident.areaId ? { ...item, assistanceReceived: true } : item) : state.communities,
       activity: [activity(`Assignment ${status}`, current.id), ...state.activity], notice: null,
     });
   },
@@ -177,8 +185,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   addObservation: (observation) => set({ observations: [observation, ...get().observations], activity: [activity('Manual river observation added', observation.station), ...get().activity] }),
   importSnapshot: (snapshot) => set({
     scenario: snapshot.scenario, incidents: snapshot.incidents, resources: snapshot.resources,
-    assignments: snapshot.assignments as unknown as Assignment[], activity: [activity('Snapshot imported', snapshot.exportedAt), ...get().activity],
-    past: [], future: [], notice: 'Snapshot imported and recalculated',
+    assignments: snapshot.assignments, activity: [activity('Snapshot imported', snapshot.exportedAt), ...snapshot.activity],
+    communities: snapshot.communities ?? get().communities, observations: snapshot.observations ?? get().observations,
+    savedScenarios: snapshot.savedScenarios ?? get().savedScenarios,
+    past: [], future: [], notice: 'snapshotImported',
   }),
   clearNotice: () => set({ notice: null }),
 }));
@@ -188,6 +198,7 @@ export async function persistCurrentState(): Promise<void> {
   if (!state.network) return;
   await saveOperations({
     scenario: state.scenario, incidents: state.incidents, resources: state.resources,
-    assignments: state.assignments, activity: state.activity, updatedAt: new Date().toISOString(),
+    assignments: state.assignments, activity: state.activity, communities: state.communities,
+    observations: state.observations, savedScenarios: state.savedScenarios, updatedAt: new Date().toISOString(),
   });
 }

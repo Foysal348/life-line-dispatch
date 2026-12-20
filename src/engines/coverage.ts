@@ -21,7 +21,7 @@ export function analyzeCampCoverage(network: NetworkData, scenario: Scenario, ca
   const covered = new Set(access.areas.filter((area) => area.reachable).map((area) => area.areaId));
   const graph = buildGraph(network, scenario);
   return candidates.map((candidate) => {
-    const path = multiSourceDijkstra(graph, [{ junction: candidate.junction, hospitalIndex: 0 }], false);
+    const path = multiSourceDijkstra(graph, [{ junction: candidate.junction, hospitalIndex: 0 }], true);
     let incrementalPopulation = 0;
     let incrementalAreas = 0;
     for (const area of network.areas) {

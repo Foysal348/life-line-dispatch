@@ -31,3 +31,6 @@ out/
 coverage/
 .cache/
 *.log
+test-results/
+playwright-report/
+*.tsbuildinfo

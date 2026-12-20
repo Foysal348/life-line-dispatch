@@ -1,6 +1,6 @@
 import type { NetworkData, Scenario } from '../data/types';
 import { computeAccessibility } from './accessibility';
-import { effectiveClosedRoads } from './graph';
+import { effectiveClosedRoads, vehicleAllows } from './graph';
 
 export interface RepairResult {
   roadIds: number[];
@@ -23,8 +23,14 @@ export interface RepairAnalysis {
 export function analyzeRepairs(network: NetworkData, scenario: Scenario, candidateLimit = 10): RepairAnalysis {
   const baseline = computeAccessibility(network, scenario);
   const closed = effectiveClosedRoads(network, scenario);
-  const candidates = network.roads.filter((road) => closed.has(road.id) && road.motor)
-    .sort((a, b) => Number(b.bridge) - Number(a.bridge) || b.lengthM - a.lengthM || a.id - b.id)
+  const isReachable = (junction: number) => Number.isFinite(baseline.distances[junction]);
+  const frontier = network.roads.filter((road) => closed.has(road.id) && vehicleAllows(road, scenario.vehicle) && isReachable(road.from) !== isReachable(road.to));
+  const frontierNodes = new Set(frontier.flatMap((road) => [road.from, road.to]));
+  const candidatePool = frontier.length
+    ? network.roads.filter((road) => closed.has(road.id) && vehicleAllows(road, scenario.vehicle) && (frontierNodes.has(road.from) || frontierNodes.has(road.to)))
+    : network.roads.filter((road) => closed.has(road.id) && vehicleAllows(road, scenario.vehicle));
+  const candidates = candidatePool
+    .sort((a, b) => Number(b.bridge) - Number(a.bridge) || a.lengthM - b.lengthM || a.id - b.id)
     .slice(0, candidateLimit);
   const evaluate = (roadIds: number[]): RepairResult => {
     const result = computeAccessibility(network, { ...scenario, reopenedRoads: [...scenario.reopenedRoads, ...roadIds] });
@@ -43,7 +49,7 @@ export function analyzeRepairs(network: NetworkData, scenario: Scenario, candida
     }
   }
   pairs.sort((a, b) => b.gainPopulation - a.gainPopulation || a.lengthM - b.lengthM);
-  const totalClosed = network.roads.filter((road) => closed.has(road.id) && road.motor).length;
+  const totalClosed = network.roads.filter((road) => closed.has(road.id) && vehicleAllows(road, scenario.vehicle)).length;
   return {
     baselineReachable: baseline.summary.reachablePopulation, single, pairs,
     candidatesConsidered: candidates.length, pairsSearched: pairs.length,
