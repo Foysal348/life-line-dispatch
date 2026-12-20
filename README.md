@@ -1,20 +1,59 @@
 # Life Line Dispatch
 
-Life Line Dispatch is a planned offline flood response coordination tool for Feni, Bangladesh. It is intended for local disaster responders, community volunteers, and relief coordinators who need to share updates and organize limited resources when internet connectivity is unavailable.
+Life Line Dispatch is an offline-first disaster response decision-support application for Feni, Bangladesh. It helps coordinators review historical flood scenarios, identify communities requiring verification, coordinate limited resources, compare infrastructure repairs, and preserve operational state during connectivity outages.
 
-## Planned scope
+The application is under active implementation. It is a human-reviewed coordination and simulation tool, not a field-certified navigation or autonomous rescue system.
 
-The project will explore ways to:
+## Project principles
 
-- record community needs and relief requests locally;
-- identify and verify unserved communities through reviewable field reports rather than assumptions;
-- document why communities are prioritized; and
-- assign and track available response resources with clear ownership and status.
+- Deterministic local calculations and independently tested graph fixtures.
+- Clear separation of historical observations, estimates, simulations, and AI drafts.
+- Manual incident and dispatch workflows that do not depend on AI.
+- No real emergency messages, patient identities, or unsupported safe-route claims.
+- Bengali and English UI catalogs stored with ASCII Unicode escapes.
+- Offline geographic data and operational recovery after prepared device setup.
 
-These verification and resource-assignment workflows are planned only. There is no implementation or field validation yet, and no operational deployment or real-world response claims are made at this stage.
+## Development
 
-## Concept and assistance credits
+Requirements: Node.js 22+ and Python 3.12+ only when regenerating the packaged data.
 
-- Prior concept: [lifeline](https://github.com/Foysal348/lifeline)
-- Planning, setup, and prompt assistance: Codex
-- Documentation assistance: Nexus OpenCode Kimi
+```bash
+npm install
+npm run dev
+```
+
+Verification commands:
+
+```bash
+npm test
+npm run build
+npm run test:e2e
+```
+
+The current implementation and verification status is tracked in `docs/PROGRESS.md`; no feature is considered complete merely because it appears in the interface.
+
+## Data
+
+The historical Feni package is derived from owner-supplied prior prototype data with upstream OpenStreetMap, Kontur, UNOSAT, Copernicus, COD-AB, and DGHS sources. See `docs/DATA-SOURCES.md`, `docs/DATA-QUALITY.md`, and `ATTRIBUTIONS.md`. Datasets retain their own licenses.
+
+To regenerate the package from the owner-supplied source:
+
+```bash
+python scripts/prepare_data.py --input "path/to/feni.json" --boundaries "path/to/upazilas.geojson"
+```
+
+## Documentation
+
+- `docs/PROJECT-PLAN.md` — dependency-based delivery plan
+- `docs/REQUIREMENTS.md` — complete feature checklist
+- `docs/ARCHITECTURE.md` — system design and trade-offs
+- `docs/VALIDATION.md` — correctness methodology
+- `docs/TEST-RESULTS.md` — actual test outcomes
+- `docs/BENCHMARKS.md` — measured performance only
+- `docs/LIMITATIONS.md` — operational and data boundaries
+- `PRIOR-WORK.md` — previous prototype capabilities
+- `AI-DISCLOSURE.md` — material AI assistance
+
+## Competition boundary
+
+Development uses OpenCode with Fireworks Nexus Kimi K3.1 Pro Ultra-fast. Earlier Codex planning assistance is disclosed. No deployment, external submission, fabricated usage evidence, or real-world impact claim is made.

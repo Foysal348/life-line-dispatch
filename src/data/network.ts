@@ -1,0 +1,75 @@
+import type { FloodFlag, GeoBoundaryCollection, HospitalKind, NetworkData, Road } from './types';
+
+type CompactRoad = [number, number, number, number, number, number, number, number, number[]];
+type CompactHospital = [string, string, HospitalKind, number, number, number];
+type CompactArea = [string, number, number, number, string, number, number[]];
+
+interface CompactNetwork {
+  version: number;
+  district: string;
+  bbox: [number, number, number, number];
+  flagOrder: FloodFlag[];
+  names: string[];
+  kinds: string[];
+  junctionCount: number;
+  roads: CompactRoad[];
+  hospitals: CompactHospital[];
+  areas: CompactArea[];
+  provenance: Record<string, unknown>;
+}
+
+export function decodeGeometry(values: number[]): [number, number][] {
+  if (values.length < 4 || values.length % 2 !== 0) throw new Error('Invalid encoded geometry');
+  let x = values[0] / 100000;
+  let y = values[1] / 100000;
+  const points: [number, number][] = [[x, y]];
+  for (let index = 2; index < values.length; index += 2) {
+    x += values[index] / 100000;
+    y += values[index + 1] / 100000;
+    points.push([round5(x), round5(y)]);
+  }
+  return points;
+}
+
+const round5 = (value: number) => Math.round(value * 100000) / 100000;
+
+export function parseNetwork(compact: CompactNetwork): NetworkData {
+  if (compact.version !== 1 || compact.district !== 'Feni') throw new Error('Unsupported network package');
+  const junctions = Array.from({ length: compact.junctionCount }, (_, id) => ({ id, lon: Number.NaN, lat: Number.NaN }));
+  const roads: Road[] = compact.roads.map((row, id) => {
+    const [from, to, kindIndex, nameIndex, bridge, lengthM, bits, motor, encoded] = row;
+    const geometry = decodeGeometry(encoded);
+    if (geometry[0][0] !== undefined) {
+      junctions[from] = { id: from, lon: geometry[0][0], lat: geometry[0][1] };
+      const end = geometry[geometry.length - 1];
+      junctions[to] = { id: to, lon: end[0], lat: end[1] };
+    }
+    const flags = Object.fromEntries(compact.flagOrder.map((flag, bit) => [flag, Boolean(bits & (1 << bit))])) as Record<FloodFlag, boolean>;
+    return {
+      id, from, to, kind: compact.kinds[kindIndex], name: nameIndex < 0 ? null : compact.names[nameIndex],
+      bridge: Boolean(bridge), lengthM, flags, motor: Boolean(motor), geometry,
+      oneWay: null, directionQuality: 'unknown',
+    };
+  });
+  if (junctions.some((junction) => !Number.isFinite(junction.lon) || !Number.isFinite(junction.lat))) {
+    throw new Error('Network contains junctions without coordinates');
+  }
+  return {
+    district: compact.district,
+    bbox: compact.bbox,
+    junctions,
+    roads,
+    hospitals: compact.hospitals.map(([id, name, kind, lon, lat, junction]) => ({ id, name, kind, lon, lat, junction })),
+    areas: compact.areas.map(([id, population, lon, lat, upazila, junction, polygon]) => ({
+      id, population, lon, lat, upazila, junction: junction < 0 ? null : junction, polygon: decodeGeometry(polygon),
+    })),
+    provenance: compact.provenance,
+  };
+}
+
+export async function loadNetwork(): Promise<{ network: NetworkData; boundaries: GeoBoundaryCollection }> {
+  const [networkResponse, boundaryResponse] = await Promise.all([fetch('/data/feni.json'), fetch('/data/upazilas.geojson')]);
+  if (!networkResponse.ok || !boundaryResponse.ok) throw new Error('Local geographic data could not be loaded');
+  const [compact, boundaries] = await Promise.all([networkResponse.json(), boundaryResponse.json()]);
+  return { network: parseNetwork(compact), boundaries };
+}

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "sourceSha256": "185062f85a3d9344651fd4b2b6a10fd643d1f05358e651163dbc7fea5bbb1f52",
+  "counts": {
+    "junctions": 16664,
+    "roads": 19004,
+    "motorRoads": 17786,
+    "bridges": 322,
+    "hospitals": 12,
+    "areas": 1116,
+    "population": 1660035,
+    "noRoadAreas": 25,
+    "noRoadPopulation": 1902
+  },
+  "quality": {
+    "selfLoops": 12,
+    "zeroLengths": 3,
+    "duplicateGeometryPairs": 1,
+    "roadKinds": {
+      "unclassified": 2547,
+      "path": 542,
+      "service": 499,
+      "track": 493,
+      "residential": 12739,
+      "secondary": 1257,
+      "tertiary": 132,
+      "footway": 152,
+      "living_street": 93,
+      "construction": 1,
+      "steps": 24,
+      "trunk": 442,
+      "trunk_link": 39,
+      "primary": 36,
+      "cycleway": 2,
+      "pedestrian": 4,
+      "secondary_link": 2
+    },
+    "directedAttributesAvailable": false,
+    "speedAttributesAvailable": false,
+    "currentOperationalStatusAvailable": false,
+    "unionBoundariesAvailable": false
+  },
+  "historicalRoadModelCheck": {
+    "matchedReports": 31,
+    "correct": 20,
+    "model": "dep_*",
+    "rule": "any matched road piece flooded",
+    "confusion": {
+      "trueClosed": 17,
+      "falseClosed": 8,
+      "trueOpen": 3,
+      "falseOpen": 3
+    },
+    "warning": "Small non-random historical road-model sample; not application accuracy"
+  }
+}

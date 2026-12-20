@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "files": {
+    "feni.json": {
+      "bytes": 1375377,
+      "sha256": "049e61385c12ac4c067f5edcc891e404bf79014ad36df17b715df63dcf62c8be"
+    },
+    "upazilas.geojson": {
+      "bytes": 24228,
+      "sha256": "a80a2db93afccbe70e3fde7456af14a6e19239102250d88bd00f72f14fae8168"
+    },
+    "audit.json": {
+      "bytes": 1374,
+      "sha256": "5a970c52921918118e364ae85126c4e585dd6e4f4e7398502f6ef350895ed19e"
+    }
+  }
+}
