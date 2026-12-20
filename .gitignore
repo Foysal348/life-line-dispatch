@@ -1,0 +1,33 @@
+# Secrets and local environment
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# OpenCode configuration
+.opencode/
+opencode.json
+opencode.jsonc
+
+# Private evidence
+private/
+evidence/
+private-evidence/
+
+# Dependencies
+node_modules/
+vendor/
+venv/
+.venv/
+
+# Build artifacts and logs
+build/
+dist/
+out/
+coverage/
+.cache/
+*.log
