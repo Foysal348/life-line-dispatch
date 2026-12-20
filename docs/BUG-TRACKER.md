@@ -38,7 +38,9 @@ Last updated: 2026-12-20. Status values: investigating, in progress, verified, b
 | ID | Description | Resolution and verification | Status |
 |---|---|---|---|
 | BUG-29 | Population polygons used the road delta decoder, causing geographic streaks | Separate absolute polygon decoder, ring closure, packaged-data bounds tests; corrected screenshots inspected | Verified |
+| BUG-30 | Hospital status updates reclassified upazila labels as hospital markers | Skip markers without a hospital ID; six hospital and six label markers verified separately | Verified |
+| BUG-31 | Shortest-bridge repair ordering could prioritize zero-gain candidates | Rank candidates by disconnected-component population, then recompute exact directed outcomes; fixtures and browser analysis pass | Verified |
 
 ## Current verification boundary
 
-The project is preserved on GitHub. Current automated checkpoint is 35/35 unit tests and 11/11 browser tests. This is not yet a release-readiness claim: final invalid-import, transient-worker, API, performance, branding, and all-screen visual checks remain.
+The project is preserved on GitHub. Current automated checkpoint is 37/37 unit tests, 11/11 recovery-suite browser tests, and 8/8 selected branding/recovery/visual tests. Final combined regression and performance documentation remain before release readiness.

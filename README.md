@@ -1,8 +1,16 @@
 # Life Line Dispatch
 
+![Life Line Dispatch rescue boat logo](public/brand/logo-horizontal.svg)
+
 Life Line Dispatch is an offline-first disaster response decision-support application for Feni, Bangladesh. It helps coordinators review historical flood scenarios, identify communities requiring verification, coordinate limited resources, compare infrastructure repairs, and preserve operational state during connectivity outages.
 
 The application is under active implementation. It is a human-reviewed coordination and simulation tool, not a field-certified navigation or autonomous rescue system.
+
+## Application preview
+
+![Desktop operational overview](docs/images/desktop-overview.png)
+
+![Mobile Bengali dark overview](docs/images/mobile-bengali-overview.png)
 
 ## Project principles
 

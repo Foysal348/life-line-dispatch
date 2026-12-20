@@ -1,0 +1,26 @@
+{
+  "pwa-192.png": {
+    "bytes": 5845,
+    "sha256": "5713396ce2653be64e4ff7665b40fdcef95102a0fd13327d5805135d5e0ced48"
+  },
+  "pwa-512.png": {
+    "bytes": 20011,
+    "sha256": "033458687c44ce3cf370b86db137e8cc79317c3d8cb0c2ac6c7b325e6b6707a7"
+  },
+  "apple-touch-icon.png": {
+    "bytes": 6496,
+    "sha256": "75f68025da40da96040c00df6103810c80c6655f1ed78f6a32b6dc9692f230ac"
+  },
+  "favicon-16.png": {
+    "bytes": 418,
+    "sha256": "d9df7c62f77e25779f3b4b078592b93cb0b34bd491e15065bfd6a9a669393810"
+  },
+  "favicon-32.png": {
+    "bytes": 710,
+    "sha256": "325727572fd64c91ecc42f40fbc29d5e6bf9c4b35fc94101c66037da72ebf339"
+  },
+  "pwa-maskable-512.png": {
+    "bytes": 18992,
+    "sha256": "3d165da9db837c53f233123d6d03161a54d2d8eb8999b9fb40ab492626951dbd"
+  }
+}

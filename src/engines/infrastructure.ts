@@ -1,6 +1,6 @@
 import type { NetworkData, Scenario } from '../data/types';
 import { computeAccessibility } from './accessibility';
-import { effectiveClosedRoads, vehicleAllows } from './graph';
+import { buildGraph, effectiveClosedRoads, vehicleAllows } from './graph';
 
 export interface RepairResult {
   roadIds: number[];
@@ -29,9 +29,24 @@ export function analyzeRepairs(network: NetworkData, scenario: Scenario, candida
   const candidatePool = frontier.length
     ? network.roads.filter((road) => closed.has(road.id) && vehicleAllows(road, scenario.vehicle) && (frontierNodes.has(road.from) || frontierNodes.has(road.to)))
     : network.roads.filter((road) => closed.has(road.id) && vehicleAllows(road, scenario.vehicle));
+  const componentByJunction = new Int32Array(network.junctions.length); componentByJunction.fill(-1);
+  const componentPopulation: number[] = [];
+  const graph = buildGraph(network, scenario);
+  for (let start = 0; start < network.junctions.length; start += 1) {
+    if (componentByJunction[start] >= 0) continue;
+    const component = componentPopulation.length; const stack = [start]; componentByJunction[start] = component;
+    while (stack.length) {
+      const node = stack.pop()!;
+      for (const edge of graph.forward[node]) if (componentByJunction[edge.to] < 0) { componentByJunction[edge.to] = component; stack.push(edge.to); }
+    }
+    componentPopulation.push(0);
+  }
+  for (const area of network.areas) if (area.junction !== null) componentPopulation[componentByJunction[area.junction]] += area.population;
   const candidates = candidatePool
-    .sort((a, b) => Number(b.bridge) - Number(a.bridge) || a.lengthM - b.lengthM || a.id - b.id)
-    .slice(0, candidateLimit);
+    .map((road) => ({ road, estimatedComponentPopulation: Math.max(...[road.from, road.to].filter((node) => !isReachable(node)).map((node) => componentPopulation[componentByJunction[node]]), 0) }))
+    .sort((a, b) => b.estimatedComponentPopulation - a.estimatedComponentPopulation || Number(b.road.bridge) - Number(a.road.bridge) || a.road.lengthM - b.road.lengthM || a.road.id - b.road.id)
+    .slice(0, candidateLimit)
+    .map((item) => item.road);
   const evaluate = (roadIds: number[]): RepairResult => {
     const result = computeAccessibility(network, { ...scenario, reopenedRoads: [...scenario.reopenedRoads, ...roadIds] });
     return {

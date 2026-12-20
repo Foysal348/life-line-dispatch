@@ -14,6 +14,8 @@ Codex assisted with research, feature planning, setup, connectivity checks, plan
 
 The previous Lifeline repository discloses Google Antigravity for code and Claude Opus 5.5 for design, review, and commits. Life Link documentation discloses use of an AWS Amplify skill. These belong to the prior prototypes, not newly generated Life Line Dispatch code.
 
+An external review supplied a 28-issue audit covering rendering, state consistency, localization, reliability, and usability. All investigation, implementation, debugging, tests, and documentation for that audit were performed through Nexus with the declared model. No external reviewer result is treated as verified until reproduced locally.
+
 ## Runtime AI
 
 The application includes manual incident intake regardless of AI availability. Any optional runtime inference must use a Fireworks-hosted open-weight model through a server-side integration with separately supplied credentials. No runtime accuracy or availability is claimed without an actual test. AI drafts require human confirmation before changing operational state.

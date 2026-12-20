@@ -5,6 +5,16 @@ import type { Incident } from '../engines/allocation';
 import { downloadText, toCsv } from '../utils/export';
 import { Badge, Section } from './UI';
 import { useT } from '../i18n/useTranslation';
+import type { MessageKey } from '../i18n/messages';
+
+const activityKeys: Record<string, MessageKey> = {
+  'Simulation initialized': 'simulation', 'Scenario updated': 'scenario', 'Road reopened': 'reopenRoad', 'Road closed': 'closeRoad',
+  'Hospital status changed': 'publicFacilityStatus', Undo: 'undo', Redo: 'redo', 'Scenario reset': 'reset',
+  'Resource assigned': 'assign', 'Assignment departed': 'departed', 'Assignment arrived': 'arrived', 'Assignment resolved': 'resolved',
+  'Assignment cancelled': 'cancelled', 'Incident created': 'createIncident', 'Incident verified': 'verify',
+  'Community contact verified': 'contactVerified', 'Snapshot imported': 'importSnapshot', 'Manual river observation added': 'addObservation',
+  'Historical replay step changed': 'historicalReplay', 'Vehicle profile changed': 'vehicleProfile', 'Repair plan applied': 'apply',
+};
 
 interface AiDraft {
   summary: string;
@@ -84,8 +94,8 @@ export function ReportsPanel() {
     </Section>
     <Section title={t('situationReport')} description={t('situationReportDesc')}>
       <div className="button-grid"><button className="button primary" onClick={exportReport} disabled={!access}><Download size={15} />{t('accessCsv')}</button><button className="button secondary" onClick={() => window.print()}><Printer size={15} />{t('print')}</button><button className="button secondary" onClick={() => downloadText('life-line-activity.csv', toCsv(activity.map((item) => ({ ...item }))), 'text/csv')}><FileText size={15} />{t('activityCsv')}</button></div>
-      <div className="print-report"><h2>{t('appName')} — {t('situationReport')}</h2><p>{t('generated')}: {new Date().toISOString()}</p><p>{t('scenario')}: {scenario.name} ({scenario.mode})</p><p>{t('estimatedReachable')}: {access?.summary.reachablePopulation.toLocaleString('en-US') ?? t('calculating')}</p><p>{t('newlyDisconnected')}: {access?.summary.newlyDisconnectedPopulation.toLocaleString('en-US') ?? t('calculating')}</p><h3>{t('limitationsFollowup')}</h3><ul><li>{t('reportLimit1')}</li><li>{t('reportLimit2')}</li><li>{t('reportLimit3')}</li><li>{t('reportLimit4')}</li></ul></div>
+      <div className="print-report"><img className="print-logo" src="/brand/logo-horizontal.svg" alt="Life Line Dispatch" /><h2>{t('appName')} — {t('situationReport')}</h2><p>{t('generated')}: {new Date().toISOString()}</p><p>{t('scenario')}: {scenario.name} ({scenario.mode})</p><p>{t('estimatedReachable')}: {access?.summary.reachablePopulation.toLocaleString('en-US') ?? t('calculating')}</p><p>{t('newlyDisconnected')}: {access?.summary.newlyDisconnectedPopulation.toLocaleString('en-US') ?? t('calculating')}</p><h3>{t('limitationsFollowup')}</h3><ul><li>{t('reportLimit1')}</li><li>{t('reportLimit2')}</li><li>{t('reportLimit3')}</li><li>{t('reportLimit4')}</li></ul></div>
     </Section>
-    <Section title={t('activityHistory', { count: activity.length })}><div className="activity-list">{activity.map((item) => <div key={item.id}><Badge>{item.action}</Badge><span>{item.detail}</span><time>{new Date(item.timestamp).toLocaleString('en-GB')}</time></div>)}</div></Section>
+    <Section title={t('activityHistory', { count: activity.length })}><div className="activity-list">{activity.map((item) => <div key={item.id}><Badge>{activityKeys[item.action] ? t(activityKeys[item.action]) : item.action}</Badge><span>{item.detail}</span><time>{new Date(item.timestamp).toLocaleString('en-GB')}</time></div>)}</div></Section>
   </>;
 }

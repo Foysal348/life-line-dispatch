@@ -34,6 +34,13 @@ test('production map renders real content, survives settling, resize, refresh, a
   await expect(page.getByRole('button', { name: 'Fullscreen map' })).toBeVisible();
   await page.reload();
   await expectRenderedMap(page);
+  await page.getByRole('button', { name: 'Map layers' }).click();
+  await page.getByLabel('population', { exact: true }).uncheck();
+  await expect.poll(() => page.locator('.map-canvas').getAttribute('data-area-features')).toBe('0');
+  await page.getByLabel('population', { exact: true }).check();
+  await expect.poll(() => page.locator('.map-canvas').getAttribute('data-area-features')).toMatch(/[1-9]\d*/);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.getByRole('button', { name: 'Zoom out' }).click();
 });
 
 test('latest scenario and hospital state arrive before lazy map readiness', async ({ page }) => {
@@ -49,6 +56,8 @@ test('latest scenario and hospital state arrive before lazy map readiness', asyn
   await page.getByRole('button', { name: 'Facilities', exact: true }).click();
   await page.getByLabel('Status for Feni General Hospital').selectOption('unavailable');
   await expect(page.locator('[data-hospital-id="H8"]')).toHaveAttribute('data-status', 'unavailable');
+  await expect(page.locator('.hospital-marker')).toHaveCount(6);
+  await expect(page.locator('.upazila-marker')).toHaveCount(6);
 });
 
 test('map failure is explicit and retryable rather than a silent blank canvas', async ({ page }) => {

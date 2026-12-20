@@ -6,7 +6,7 @@ Environment: Windows, Node.js 24.18.0, installed Chrome via Playwright, producti
 
 | Command / check | Actual result |
 |---|---|
-| `npm test` | 35/35 tests passed in 9 files |
+| `npm test` | 37/37 tests passed in 10 files |
 | `npm run build` | TypeScript and Vite production build passed; PWA assets generated |
 | `npm audit` | 0 vulnerabilities at last run |
 | `npm run test:e2e` | 11/11 browser tests passed after both interrupted failures were fixed |
@@ -20,7 +20,7 @@ Environment: Windows, Node.js 24.18.0, installed Chrome via Playwright, producti
 1. Dry replay now uses a clear `Dry baseline` label; tests also assert a null flood flag and zero newly disconnected population.
 2. Navigation buttons retain localized accessible names at icon-only breakpoints. The responsive test also uses a language-independent theme control locator.
 
-The full 11-test browser suite passes. Final QA remains before release readiness.
+The full 11-test browser suite passed at the recovery milestone. Branding, recovery, and visual suites subsequently passed 8/8 selected tests, including invalid imports, worker retry, repair undo/redo, API exclusion, preferences, and all-screen desktop/mobile captures. Final combined QA remains before release readiness.
 
 ## Read-only audit checks
 

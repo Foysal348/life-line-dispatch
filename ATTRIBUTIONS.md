@@ -11,6 +11,10 @@
 
 All datasets retain their own licenses. The application code license does not replace data licenses. Source data is historical and does not establish current operational conditions.
 
+## Brand assets
+
+The rescue-boat logo, horizontal lockup, favicon, and PWA icon variants are original vector assets created for Life Line Dispatch through the disclosed Nexus development process. No humanitarian organization emblem or stock logo is copied.
+
 ## Software
 
 Runtime and development package licenses are recorded by their respective packages, including React, MapLibre GL JS, Zustand, IndexedDB wrappers, Zod, Lucide icons, Tailwind CSS, Vite, Vitest, and Playwright. No previous prototype application code or styles are copied.

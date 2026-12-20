@@ -47,6 +47,8 @@ export function parseNetwork(compact: CompactNetwork): NetworkData {
   const roads: Road[] = compact.roads.map((row, id) => {
     const [from, to, kindIndex, nameIndex, bridge, lengthM, bits, motor, encoded] = row;
     const geometry = decodeGeometry(encoded);
+    if (geometry.some(([lon, lat]) => !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90)) throw new Error(`Road ${id} has invalid coordinates`);
+    if (lengthM < 0) throw new Error(`Road ${id} has a negative length`);
     if (geometry[0][0] !== undefined) {
       junctions[from] = { id: from, lon: geometry[0][0], lat: geometry[0][1] };
       const end = geometry[geometry.length - 1];
@@ -59,8 +61,15 @@ export function parseNetwork(compact: CompactNetwork): NetworkData {
       oneWay: null, directionQuality: 'unknown',
     };
   });
-  if (junctions.some((junction) => !Number.isFinite(junction.lon) || !Number.isFinite(junction.lat))) {
-    throw new Error('Network contains junctions without coordinates');
+  if (junctions.some((junction) => !Number.isFinite(junction.lon) || !Number.isFinite(junction.lat) || Math.abs(junction.lon) > 180 || Math.abs(junction.lat) > 90)) {
+    throw new Error('Network contains junctions without valid coordinates');
+  }
+  if (new Set(compact.hospitals.map((hospital) => hospital[0])).size !== compact.hospitals.length) throw new Error('Duplicate hospital identifiers');
+  if (new Set(compact.areas.map((area) => area[0])).size !== compact.areas.length) throw new Error('Duplicate population-area identifiers');
+  for (const hospital of compact.hospitals) if (hospital[5] < 0 || hospital[5] >= compact.junctionCount) throw new Error('Hospital has an invalid junction');
+  for (const area of compact.areas) {
+    if (area[1] < 0 || !Number.isFinite(area[1])) throw new Error('Area has an invalid population');
+    if (area[5] >= compact.junctionCount) throw new Error('Area has an invalid junction');
   }
   return {
     district: compact.district,

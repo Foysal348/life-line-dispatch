@@ -12,7 +12,7 @@ describe('infrastructure and camp analysis', () => {
     const scenario = baselineScenario({ closedRoads: [0, 1] });
     const result = analyzeRepairs(data, scenario, 2);
     expect(result.single.every((item) => item.gainPopulation === 0)).toBe(true);
-    expect(result.pairs[0].roadIds).toEqual([0, 1]);
+    expect(new Set(result.pairs[0].roadIds)).toEqual(new Set([0, 1]));
     expect(result.pairs[0].gainPopulation).toBe(100);
     expect(result.pairsSearched).toBe(1);
   });

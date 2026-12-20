@@ -19,3 +19,10 @@ The initial audit was followed by application implementation. Current recovery c
 - Resolved the dry-scenario label/calculation test and icon-only navigation accessible-name failure.
 - Full browser suite: 11/11 passed, including map content, fullscreen, offline sections, dispatch, and the responsive matrix.
 - Updated the bug tracker and persistent phase state. Branding and final QA continue.
+
+## 2026-12-20 — Branding and recovery milestone
+
+- Created and integrated an original rescue-boat SVG identity, horizontal lockup, favicon, Apple touch icon, and PWA/maskable PNG variants.
+- Added production browser tests for icon dimensions/pixels, service-worker assets, worker retry, snapshot state preservation, scenario conflicts, preference persistence, repair history, and API offline exclusion.
+- Captured every major section in desktop English/light and mobile Bengali/dark modes; representative images are in `docs/images/`.
+- Added BUG-30 and BUG-31 for marker lifecycle and repair-candidate ranking defects discovered during visual review.

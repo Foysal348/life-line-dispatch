@@ -62,7 +62,7 @@ export default function App() {
     return [...areas, ...roads, ...hospitals].slice(0, 8);
   }, [state.network, query]);
 
-  if (state.loading) return <div className="loading-screen"><div className="brand-mark">+</div><h1>{t('appName')}</h1><p>{t('loadingNetwork')}</p><div className="loading-bar" /></div>;
+  if (state.loading) return <div className="loading-screen"><div className="brand-mark"><img src="/brand/boat-small.svg" alt="" /></div><h1>{t('appName')}</h1><p>{t('loadingNetwork')}</p><div className="loading-bar" /></div>;
   if (state.error) return <div className="loading-screen"><AlertTriangle size={36} /><h1>{t('startError')}</h1><p>{state.error}</p><button className="button primary" onClick={() => window.location.reload()}>{t('retryLocalReload')}</button></div>;
 
   const selectedRoad = state.selectedRoadId === null ? null : state.network?.roads[state.selectedRoadId];
@@ -72,14 +72,14 @@ export default function App() {
 
   return <div className="app-shell">
     <header className="topbar">
-      <div className="brand"><div className="brand-mark">+</div><div><strong>{t('appName')}</strong><span>{t('appSubtitle')}</span></div></div>
+      <div className="brand"><div className="brand-mark"><img src="/brand/boat-small.svg" alt="" /></div><div><strong>{t('appName')}</strong><span>{t('appSubtitle')}</span></div></div>
       <div className="global-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('search')} aria-label={t('search')} />{query && <button onClick={() => setQuery('')} aria-label={t('clearSearch')}><X size={15} /></button>}
         {searchResults.length > 0 && <div className="search-results">{searchResults.map((result) => <button key={`${result.type}-${result.id}`} onClick={() => { if (result.type === 'area') state.selectArea(result.id); if (result.type === 'road') state.selectRoad(Number(result.id)); if (result.type === 'hospital') state.setView('facilities'); setQuery(''); }}><span><strong>{result.title}</strong><small>{result.detail}</small></span><Badge>{t(result.type === 'area' ? 'area' : result.type === 'road' ? 'road' : 'hospital')}</Badge></button>)}</div>}
       </div>
       <div className="header-actions"><Badge tone="warning">{t('simulation')}</Badge><span className={`connection ${state.online ? 'online' : 'offline'}`}><i />{state.online ? t('online') : t('offline')}</span><button className="icon-button" data-testid="language-toggle" onClick={() => state.setLanguage(state.language === 'en' ? 'bn' : 'en')} title={t('language')}><Languages size={18} /><span>{state.language.toUpperCase()}</span></button><button className="icon-button" data-testid="theme-toggle" onClick={() => state.setTheme(state.theme === 'light' ? 'dark' : 'light')} title={t('theme')}>{state.theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button></div>
     </header>
     <div className="app-content">
-      <nav className="sidebar" aria-label={t('operationalViews')}>{navigation.map((item) => { const Icon = item.icon; return <button key={item.id} className={state.view === item.id ? 'active' : ''} aria-label={t(item.label)} title={t(item.label)} onClick={() => state.setView(item.id)}><Icon size={18} /><span>{t(item.label)}</span></button>; })}<div className="sidebar-foot"><BarChart3 size={16} /><span>{t('localEngine')}</span><small>{t('roadsCount')}</small></div></nav>
+      <nav className="sidebar" aria-label={t('operationalViews')}>{navigation.map((item) => { const Icon = item.icon; return <button key={item.id} className={state.view === item.id ? 'active' : ''} aria-label={t(item.label)} title={t(item.label)} data-view={item.id} onClick={() => state.setView(item.id)}><Icon size={18} /><span>{t(item.label)}</span></button>; })}<div className="sidebar-foot"><BarChart3 size={16} /><span>{t('localEngine')}</span><small>{t('roadsCount')}</small></div></nav>
       <main className="workspace">
         <section className="operations-panel">{state.analysisBusy && <div className="analysis-progress" />}{state.analysisError && <div className="error-box" role="alert"><strong>{t('analysisError')}</strong><p>{state.analysisError}</p><button className="button secondary" onClick={state.retryAnalysis}>{t('retryCalculation')}</button></div>}{panel}</section>
         <section className="map-workspace"><div className="map-header"><div><strong>{state.scenario.name}</strong><span>{t('networkDistance', { vehicle: state.scenario.vehicle })}</span></div><Badge tone="info">{state.analysisBusy ? t('calculating') : t('updatedMs', { ms: state.access?.elapsedMs.toFixed(0) ?? '—' })}</Badge></div><Suspense fallback={<div className="panel-loading">{t('loadingMap')}</div>}><MapView /></Suspense>

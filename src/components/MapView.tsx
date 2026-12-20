@@ -34,7 +34,7 @@ export function MapView() {
     type: 'FeatureCollection',
     features: network?.roads.map((road) => ({
       type: 'Feature', id: road.id,
-      properties: { id: road.id, kind: road.kind, bridge: road.bridge, motor: road.motor, closed: closed.has(road.id), flood: scenario.floodFlag ? road.flags[scenario.floodFlag] : false },
+      properties: { id: road.id, kind: road.kind, bridge: road.bridge, motor: road.motor, profile: scenario.vehicle, closed: closed.has(road.id), flood: scenario.floodFlag ? road.flags[scenario.floodFlag] : false },
       geometry: { type: 'LineString', coordinates: road.geometry },
     })) ?? [],
   }), [network, closed, scenario.floodFlag]);
@@ -90,6 +90,12 @@ export function MapView() {
     const createMarkers = () => {
       markers.current.forEach((marker) => marker.remove()); markers.current = [];
       const current = latest.current;
+      for (const feature of current.boundaries?.features ?? []) {
+        const coordinates = feature.geometry.coordinates[0];
+        const lons = coordinates.map((point) => point[0]); const lats = coordinates.map((point) => point[1]);
+        const element = document.createElement('div'); element.className = 'upazila-marker'; element.textContent = feature.properties.name; element.setAttribute('aria-hidden', 'true');
+        markers.current.push(new maplibregl.Marker({ element }).setLngLat([(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2]).addTo(instance));
+      }
       for (const hospital of current.network?.hospitals ?? []) {
         if (hospital.kind !== 'district' && hospital.kind !== 'upazila') continue;
         const hospitalStatus = current.scenario.hospitalStatuses[hospital.id] ?? 'operational';
@@ -112,7 +118,7 @@ export function MapView() {
       instance.addLayer({ id: 'boundary-line', type: 'line', source: 'boundaries', paint: { 'line-color': '#718096', 'line-width': 1.2, 'line-dasharray': [3, 2] } });
       instance.addLayer({ id: 'area-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['match', ['get', 'status'], ...Object.entries(statusColors).flat(), '#8a94a6'] as unknown as maplibregl.DataDrivenPropertyValueSpecification<string>, 'fill-opacity': 0.42 } });
       instance.addLayer({ id: 'area-outline', type: 'line', source: 'areas', paint: { 'line-color': '#ffffff', 'line-opacity': 0.35, 'line-width': 0.4 } });
-      instance.addLayer({ id: 'roads-line', type: 'line', source: 'roads', paint: {
+      instance.addLayer({ id: 'roads-line', type: 'line', source: 'roads', filter: ['any', ['==', ['get', 'motor'], true], ['==', ['get', 'profile'], 'foot']], paint: {
         'line-color': ['case', ['get', 'closed'], '#d64545', ['get', 'bridge'], '#7253a3', ['get', 'motor'], '#607d8b', '#a8b0b8'],
         'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 12, 2.2, 16, 5],
         'line-opacity': ['case', ['get', 'motor'], 0.9, 0.5],
@@ -126,7 +132,9 @@ export function MapView() {
         instance.on('mouseenter', layer, () => { instance.getCanvas().style.cursor = 'pointer'; });
         instance.on('mouseleave', layer, () => { instance.getCanvas().style.cursor = ''; });
       }
-      applySelection(); applyLayers(); createMarkers(); instance.resize(); setStatus('ready');
+      applySelection(); applyLayers(); createMarkers();
+      instance.fitBounds(network.bbox, { padding: 34, maxZoom: 11, duration: 0 });
+      instance.resize(); setStatus('ready');
     });
     instance.on('idle', () => {
       if (disposed || !container.current || !instance.getLayer('roads-line')) return;
@@ -178,7 +186,8 @@ export function MapView() {
     instance.setLayoutProperty('flood-line', 'visibility', visibility(layers.flood && Boolean(scenario.floodFlag)));
     for (const marker of markers.current) {
       const element = marker.getElement();
-      const hospitalId = element.dataset.hospitalId!;
+      const hospitalId = element.dataset.hospitalId;
+      if (!hospitalId) continue;
       const hospitalStatus = scenario.hospitalStatuses[hospitalId] ?? 'operational';
       element.dataset.status = hospitalStatus; element.className = `hospital-marker status-${hospitalStatus}`;
     }
