@@ -20,7 +20,9 @@ const incidentSchema = z.object({
   population: z.number().int().nonnegative().max(100_000_000), urgency: z.number().int().min(1).max(5), createdAt: z.iso.datetime(),
   previousAssistance: z.boolean(), requiredCapabilities: z.array(z.string().min(1)).max(20),
   status: z.enum(['draft', 'waiting', 'assigned', 'resolved', 'cancelled']), verified: z.boolean(),
-  source: z.enum(['simulated', 'manual', 'ai-reviewed']),
+  source: z.enum(['simulated', 'manual', 'local-parser', 'ai-assisted', 'ai-reviewed']),
+  reportedPeople: z.number().int().positive().max(100_000_000).optional(), locationLabel: z.string().max(300).optional(),
+  damage: z.array(z.string().max(100)).max(20).optional(), verifiedAt: z.iso.datetime().optional(),
 });
 
 const resourceSchema = z.object({

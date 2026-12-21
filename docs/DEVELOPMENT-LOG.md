@@ -34,3 +34,11 @@ The initial audit was followed by application implementation. Current recovery c
 - Actual final-run measurements: readiness 2.376 s, map ready 2.876 s, closure 0.738 s, community render 0.341 s.
 - Reconciled algorithms, requirements, limitations, deployment readiness, screenshots, and disclosures.
 - No external deployment, competition submission, or live runtime inference was performed.
+
+## 2026-12-21 — Final functional QA sprint
+
+- Added exact hospital browser/engine parity checks for Sonagazi and Feni General; alternative facilities are not artificially counted as disconnections.
+- Added runtime-aware incident intake with separate manual, local-parser, and AI-assisted provenance, human verification timestamps, and deterministic Sonagazi extraction.
+- Added unmet-allocation reasons, nearest-feasible resource selection, immediate operational persistence, safe reset, and scenario history regression tests.
+- Corrected map interactions, dark mode, search, mobile navigation, facility/location display names, and Bengali terminology with a bundled local font.
+- Recorded BUG-32 through BUG-41 for the additional external-review findings.

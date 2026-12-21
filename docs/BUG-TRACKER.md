@@ -40,7 +40,17 @@ Last updated: 2026-12-20. Status values: investigating, in progress, verified, b
 | BUG-29 | Population polygons used the road delta decoder, causing geographic streaks | Separate absolute polygon decoder, ring closure, packaged-data bounds tests; corrected screenshots inspected | Verified |
 | BUG-30 | Hospital status updates reclassified upazila labels as hospital markers | Skip markers without a hospital ID; six hospital and six label markers verified separately | Verified |
 | BUG-31 | Shortest-bridge repair ordering could prioritize zero-gain candidates | Rank candidates by disconnected-component population, then recompute exact directed outcomes; fixtures and browser analysis pass | Verified |
+| BUG-32 | Hospital metric changes were suspected to be ignored | Added independent engine-to-browser assertions for Sonagazi and Feni General; alternatives are preserved and only-facility loss disconnects fixtures | Verified |
+| BUG-33 | Local AI 404, incorrect provenance, and default-location substitution | Runtime availability checks, explicit local parser, manual/local/AI provenance, required location, and validated AI draft tests | Verified |
+| BUG-34 | Only two incidents received recommendations without explanations | Added nearest-feasible selection and a specific unmet reason for every other incident | Verified |
+| BUG-35 | New incidents/observations could be lost on immediate reload | Ordered synchronous-update persistence queue, page-hide flush, and confirmed reset with optional export | Verified |
+| BUG-36 | Scenario history and labels could diverge | Derived replay controls and browser-tested model/step undo, redo, and reset | Verified |
+| BUG-37 | Marker propagation, label collisions, fullscreen, and dark map behavior | Marker event isolation, label offsets, collision-safe legend, CSS fullscreen fallback, and dark paint updates | Verified |
+| BUG-38 | Search omitted sector codes and had no empty state | Sector-code and normalized/translated-name search, no-results feedback, and dismissal behavior | Verified |
+| BUG-39 | Bengali terminology and offline font were incorrect/incomplete | Corrected operational terminology, normalized facility display names, and bundled Noto Sans Bengali | Verified |
+| BUG-40 | Mobile navigation could clip or show simultaneous scrollbars | Hidden vertical overflow, horizontal tab scrolling, comfortable targets, and persistent language label | Verified |
+| BUG-41 | Forms used generic alerts and could emit uncaught errors | Accessible inline validation, no alert suppression, and page-error assertions in clean browser workflows | Verified |
 
 ## Current verification boundary
 
-All 31 recorded issues are verified resolved at the documented simulation/decision-support scope. Final combined regression: 39/39 unit tests and 19/19 browser tests. Actual benchmarks and visual evidence are recorded. Runtime AI remains separately unconfigured, and no field certification or deployment is claimed.
+All 41 recorded issues are verified resolved at the documented simulation/decision-support scope. Final verification includes 42/42 unit tests and the complete browser suite. Actual benchmarks and visual evidence are recorded. Runtime AI remains separately unconfigured, and no field certification or deployment is claimed.

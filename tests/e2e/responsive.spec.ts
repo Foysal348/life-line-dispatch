@@ -26,6 +26,9 @@ test('responsive controls do not overlap or create page overflow across the brea
   await page.getByTestId('theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByTestId('language-toggle')).toContainText('BN');
+  const nav = await page.locator('.sidebar').evaluate((element) => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
+  expect(nav.scrollHeight).toBeLessThanOrEqual(nav.clientHeight + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   await page.screenshot({ path: 'test-results/mobile-bengali-dark.png', fullPage: true });
 });

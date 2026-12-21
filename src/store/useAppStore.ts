@@ -4,11 +4,12 @@ import { baselineScenario } from '../engines/accessibility';
 import type { Incident, Resource } from '../engines/allocation';
 import { createCampCandidates, createCommunityRecords, createSimulatedIncidents, createSimulatedResources, type CommunityRecord, type RiverObservation } from '../data/simulation';
 import { loadNetwork } from '../data/network';
-import { loadOperations, saveOperations } from '../data/persistence';
+import { loadOperations, queueOperations } from '../data/persistence';
 import { loadPreferences } from '../data/preferences';
 import type { Language } from '../i18n/messages';
 import type { Snapshot } from '../domain/snapshot';
 import type { Activity, Assignment, AssignmentStatus } from '../domain/operations';
+import { communitySectorId } from '../engines/communities';
 
 export type View = 'overview' | 'communities' | 'dispatch' | 'infrastructure' | 'facilities' | 'scenarios' | 'reports' | 'quality';
 export type { Activity, Assignment, AssignmentStatus } from '../domain/operations';
@@ -58,6 +59,7 @@ interface AppState {
   undo: () => void;
   redo: () => void;
   resetScenario: () => void;
+  resetOperations: () => void;
   saveScenario: () => void;
   addIncident: (incident: Incident) => void;
   verifyIncident: (id: string) => void;
@@ -133,14 +135,22 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ scenario: next, past: [...get().past, get().scenario], future: future.slice(1), activity: [activity('Redo', next.name), ...get().activity] });
   },
   resetScenario: () => get().updateScenario({ ...initialScenario }, 'Scenario reset'),
+  resetOperations: () => {
+    const network = get().network; if (!network) return;
+    set({
+      scenario: initialScenario, incidents: createSimulatedIncidents(network), resources: createSimulatedResources(network),
+      assignments: [], communities: createCommunityRecords(network), observations: [], savedScenarios: [], past: [], future: [],
+      activity: [activity('Workspace reset', 'Returned to the original simulated practice state')], notice: 'workspaceReset',
+    });
+  },
   saveScenario: () => {
     const scenario = { ...get().scenario, id: crypto.randomUUID(), name: `${get().scenario.name} copy` };
     set({ savedScenarios: [...get().savedScenarios, scenario], notice: 'scenarioSaved' });
   },
   addIncident: (incident) => set({ incidents: [incident, ...get().incidents], activity: [activity('Incident created', incident.title), ...get().activity] }),
   verifyIncident: (id) => set({
-    incidents: get().incidents.map((item) => item.id === id ? { ...item, verified: true, status: 'waiting' } : item),
-    activity: [activity('Incident verified', id), ...get().activity],
+    incidents: get().incidents.map((item) => item.id === id ? { ...item, verified: true, verifiedAt: new Date().toISOString(), status: 'waiting' } : item),
+    activity: [activity('Incident verified', get().incidents.find((item) => item.id === id)?.title ?? 'Incident'), ...get().activity],
   }),
   assignResource: (incidentId, resourceId) => {
     const state = get();
@@ -175,13 +185,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       resources: finished ? state.resources.map((item) => item.id === current.resourceId ? { ...item, available: true } : item) : state.resources,
       incidents: finished ? state.incidents.map((item) => item.id === current.incidentId ? { ...item, status: status === 'resolved' ? 'resolved' : 'waiting' } : item) : state.incidents,
       communities: status === 'resolved' && incident ? state.communities.map((item) => item.areaId === incident.areaId ? { ...item, assistanceReceived: true } : item) : state.communities,
-      activity: [activity(`Assignment ${status}`, current.id), ...state.activity], notice: null,
+      activity: [activity(`Assignment ${status}`, incident?.title ?? 'Incident'), ...state.activity], notice: null,
     });
   },
-  markContact: (areaId) => set({
-    communities: get().communities.map((item) => item.areaId === areaId ? { ...item, lastContactHours: 0 } : item),
-    activity: [activity('Community contact verified', areaId), ...get().activity],
-  }),
+  markContact: (areaId) => {
+    const area = get().network?.areas.find((item) => item.id === areaId);
+    set({
+      communities: get().communities.map((item) => item.areaId === areaId ? { ...item, lastContactHours: 0 } : item),
+      activity: [activity('Community contact verified', area ? `${area.upazila} ${communitySectorId(areaId)}` : 'Community'), ...get().activity],
+    });
+  },
   addObservation: (observation) => set({ observations: [observation, ...get().observations], activity: [activity('Manual river observation added', observation.station), ...get().activity] }),
   importSnapshot: (snapshot) => set({
     scenario: snapshot.scenario, incidents: snapshot.incidents, resources: snapshot.resources,
@@ -196,7 +209,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 export async function persistCurrentState(): Promise<void> {
   const state = useAppStore.getState();
   if (!state.network) return;
-  await saveOperations({
+  await queueOperations({
     scenario: state.scenario, incidents: state.incidents, resources: state.resources,
     assignments: state.assignments, activity: state.activity, communities: state.communities,
     observations: state.observations, savedScenarios: state.savedScenarios, updatedAt: new Date().toISOString(),

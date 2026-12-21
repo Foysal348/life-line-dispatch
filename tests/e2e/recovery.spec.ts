@@ -25,10 +25,8 @@ test('invalid and conflicting snapshots preserve state; valid snapshots restore 
   const snapshot = JSON.parse(await readFile(await download.path()!, 'utf8'));
   const originalName = snapshot.scenario.name;
   const invalid = { ...snapshot, assignments: [{ id: 'bad', incidentId: 'missing', resourceId: 'missing', status: 'assigned', assignedAt: '2026-12-20T00:00:00.000Z' }] };
-  let dialogMessage = '';
-  page.once('dialog', async (dialog) => { dialogMessage = dialog.message(); await dialog.accept(); });
   await page.locator('input[type="file"]').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(invalid)) });
-  await expect.poll(() => dialogMessage).toContain('current working state was preserved');
+  await expect(page.getByRole('alert')).toContainText('current working state was preserved');
   await expect(page.locator('.map-header')).toContainText(originalName);
   await expect(page.getByText('Snapshot imported and recalculated', { exact: true })).toHaveCount(0);
 
@@ -59,9 +57,9 @@ test('repair application, undo, and redo keep road state and snapshots consisten
   expect(snapshot.scenario.reopenedRoads.length).toBeGreaterThan(0);
   expect(snapshot.scenario.closedRoads.filter((id: number) => snapshot.scenario.reopenedRoads.includes(id))).toEqual([]);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(page.locator('.scenario-summary')).toContainText('0 / 0');
+  await expect(page.locator('.scenario-summary')).toContainText('0 manual closures · 0 reopenings');
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
-  await expect(page.locator('.scenario-summary')).not.toContainText('0 / 0');
+  await expect(page.locator('.scenario-summary')).not.toContainText('0 manual closures · 0 reopenings');
 });
 
 test('API navigation is excluded from offline app fallback and incident responses are not cached', async ({ page, context }) => {

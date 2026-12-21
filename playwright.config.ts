@@ -15,7 +15,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run preview',
+    command: 'npm run preview -- --bypass-lock',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: true,
     timeout: 30000,

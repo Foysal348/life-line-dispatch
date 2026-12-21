@@ -20,8 +20,20 @@ const database = openDB('life-line-dispatch', 1, {
   upgrade(db) { db.createObjectStore('operations'); },
 });
 
+let writeQueue: Promise<void> = Promise.resolve();
+
 export async function saveOperations(state: PersistedState): Promise<void> {
   await (await database).put('operations', state, 'current');
+}
+
+export function queueOperations(state: PersistedState): Promise<void> {
+  const snapshot = structuredClone(state);
+  writeQueue = writeQueue.catch(() => undefined).then(() => saveOperations(snapshot));
+  return writeQueue;
+}
+
+export async function flushOperations(): Promise<void> {
+  await writeQueue;
 }
 
 export async function loadOperations(): Promise<PersistedState | undefined> {

@@ -12,7 +12,11 @@ export interface Incident {
   requiredCapabilities: string[];
   status: 'draft' | 'waiting' | 'assigned' | 'resolved' | 'cancelled';
   verified: boolean;
-  source: 'simulated' | 'manual' | 'ai-reviewed';
+  source: 'simulated' | 'manual' | 'local-parser' | 'ai-assisted' | 'ai-reviewed';
+  reportedPeople?: number;
+  locationLabel?: string;
+  damage?: string[];
+  verifiedAt?: string;
 }
 
 export interface Resource {
@@ -59,7 +63,10 @@ export function recommendAllocations(incidents: Incident[], resources: Resource[
       const capacityScore = Math.min(50, candidate.capacity);
       const routeQuality: 'network' | 'unavailable' | 'not-applicable' = !requiresRoad ? 'not-applicable' : routeDistance === null ? 'unavailable' : 'network';
       return { candidate, routeDistance, routeQuality, selectionScore: priority + capacityScore - distancePenalty };
-    }).sort((a, b) => b.selectionScore - a.selectionScore || a.candidate.id.localeCompare(b.candidate.id));
+    }).sort((a, b) => {
+      if (a.routeDistance !== null && b.routeDistance !== null && a.routeDistance !== b.routeDistance) return a.routeDistance - b.routeDistance;
+      return b.selectionScore - a.selectionScore || a.candidate.id.localeCompare(b.candidate.id);
+    });
     const selected = rankedResources[0];
     if (!selected) continue;
     const { candidate: resource, routeDistance, routeQuality } = selected;
@@ -79,4 +86,28 @@ export function recommendAllocations(incidents: Incident[], resources: Resource[
     recommendations.push({ incidentId: incident.id, resourceId: resource.id, score: Math.round(priority), distanceM: routeDistance, routeQuality, explanation });
   }
   return recommendations;
+}
+
+export type AllocationBlockCode = 'not-verified' | 'not-waiting' | 'no-network-location' | 'no-compatible-resources' | 'resources-unavailable' | 'no-reachable-route' | 'assigned-to-higher-priority';
+export interface AllocationIssue { incidentId: string; code: AllocationBlockCode; resourceIds: string[] }
+
+export function explainUnallocatedIncidents(
+  incidents: Incident[], resources: Resource[], routeDistances: Record<string, Float64Array> | undefined,
+  recommendations: AllocationRecommendation[],
+): AllocationIssue[] {
+  const recommended = new Set(recommendations.map((item) => item.incidentId));
+  const used = new Set(recommendations.map((item) => item.resourceId));
+  return incidents.filter((incident) => !recommended.has(incident.id)).flatMap((incident) => {
+    const compatible = resources.filter((resource) => incident.requiredCapabilities.every((capability) => resource.capabilities.includes(capability)));
+    let code: AllocationBlockCode;
+    if (!incident.verified) code = 'not-verified';
+    else if (incident.status !== 'waiting') code = 'not-waiting';
+    else if (incident.junction === null) code = 'no-network-location';
+    else if (!compatible.length) code = 'no-compatible-resources';
+    else if (!compatible.some((resource) => resource.available)) code = 'resources-unavailable';
+    else if (routeDistances && !compatible.some((resource) => resource.type === 'boat' || Number.isFinite(routeDistances[resource.id]?.[incident.junction ?? -1]))) code = 'no-reachable-route';
+    else if (compatible.some((resource) => used.has(resource.id))) code = 'assigned-to-higher-priority';
+    else code = 'resources-unavailable';
+    return [{ incidentId: incident.id, code, resourceIds: compatible.map((resource) => resource.id) }];
+  });
 }

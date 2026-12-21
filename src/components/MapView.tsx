@@ -6,6 +6,7 @@ import type { FeatureCollection, Geometry } from 'geojson';
 import { useAppStore } from '../store/useAppStore';
 import { effectiveClosedRoads } from '../engines/graph';
 import { useT } from '../i18n/useTranslation';
+import { displayHospitalName, displayUpazila } from '../i18n/placeNames';
 
 const statusColors: Record<string, string> = {
   reachable: '#2f9e77', restored: '#0e9f9f', 'newly-disconnected': '#d64545',
@@ -19,7 +20,7 @@ export function MapView() {
   const shell = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
-  const { network, boundaries, scenario, access, selectedAreaId, selectedRoadId, selectArea, selectRoad, setView } = useAppStore();
+  const { network, boundaries, scenario, access, selectedAreaId, selectedRoadId, selectArea, selectRoad, setView, theme, language } = useAppStore();
   const t = useT();
   const [layers, setLayers] = useState({ roads: true, population: true, boundaries: true, flood: true });
   const [showLayers, setShowLayers] = useState(false);
@@ -48,8 +49,8 @@ export function MapView() {
     })) ?? [],
   }), [network, accessByArea]);
 
-  const latest = useRef({ roadData, areaData, boundaries, layers, scenario, selectedAreaId, selectedRoadId, network });
-  latest.current = { roadData, areaData, boundaries, layers, scenario, selectedAreaId, selectedRoadId, network };
+  const latest = useRef({ roadData, areaData, boundaries, layers, scenario, selectedAreaId, selectedRoadId, network, theme });
+  latest.current = { roadData, areaData, boundaries, layers, scenario, selectedAreaId, selectedRoadId, network, theme };
 
   useEffect(() => {
     if (!container.current || !network || !boundaries) return;
@@ -64,7 +65,7 @@ export function MapView() {
     try {
       instance = new maplibregl.Map({
         container: container.current,
-        style: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e8eef0' } }] },
+        style: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': theme === 'dark' ? '#0f202b' : '#e8eef0' } }] },
         center: [91.41, 23.01], zoom: 9.2, minZoom: 7, maxZoom: 17, attributionControl: false,
       });
     } catch (reason) {
@@ -93,7 +94,7 @@ export function MapView() {
       for (const feature of current.boundaries?.features ?? []) {
         const coordinates = feature.geometry.coordinates[0];
         const lons = coordinates.map((point) => point[0]); const lats = coordinates.map((point) => point[1]);
-        const element = document.createElement('div'); element.className = 'upazila-marker'; element.textContent = feature.properties.name; element.setAttribute('aria-hidden', 'true');
+        const element = document.createElement('div'); element.className = 'upazila-marker'; element.textContent = displayUpazila(feature.properties.name, t); element.dataset.upazila = feature.properties.name; element.setAttribute('aria-hidden', 'true');
         markers.current.push(new maplibregl.Marker({ element }).setLngLat([(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2]).addTo(instance));
       }
       for (const hospital of current.network?.hospitals ?? []) {
@@ -101,10 +102,10 @@ export function MapView() {
         const hospitalStatus = current.scenario.hospitalStatuses[hospital.id] ?? 'operational';
         const element = document.createElement('button');
         element.className = `hospital-marker status-${hospitalStatus}`;
-        element.textContent = '+'; element.title = `${hospital.name}: ${hospitalStatus}`;
+        element.textContent = '+'; element.title = `${displayHospitalName(hospital, language, t)}: ${t(hospitalStatus)}`;
         element.dataset.hospitalId = hospital.id; element.dataset.status = hospitalStatus;
-        element.setAttribute('aria-label', t('inspectFacility', { name: hospital.name, status: hospitalStatus }));
-        element.addEventListener('click', () => setView('facilities'));
+        element.setAttribute('aria-label', t('inspectFacility', { name: displayHospitalName(hospital, language, t), status: t(hospitalStatus) }));
+        element.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); setView('facilities'); });
         markers.current.push(new maplibregl.Marker({ element }).setLngLat([hospital.lon, hospital.lat]).addTo(instance));
       }
     };
@@ -194,12 +195,19 @@ export function MapView() {
     instance.setLayoutProperty('flood-line', 'visibility', visibility(layers.flood && Boolean(scenario.floodFlag)));
     for (const marker of markers.current) {
       const element = marker.getElement();
+      if (element.dataset.upazila) { element.textContent = displayUpazila(element.dataset.upazila, t); continue; }
       const hospitalId = element.dataset.hospitalId;
       if (!hospitalId) continue;
       const hospitalStatus = scenario.hospitalStatuses[hospitalId] ?? 'operational';
+      const hospital = network?.hospitals.find((item) => item.id === hospitalId);
       element.dataset.status = hospitalStatus; element.className = `hospital-marker status-${hospitalStatus}`;
+      if (hospital) {
+        const name = displayHospitalName(hospital, language, t);
+        element.title = `${name}: ${t(hospitalStatus)}`;
+        element.setAttribute('aria-label', t('inspectFacility', { name, status: t(hospitalStatus) }));
+      }
     }
-  }, [layers, scenario.floodFlag, scenario.hospitalStatuses, status]);
+  }, [layers, scenario.floodFlag, scenario.hospitalStatuses, status, language, network]);
 
   useEffect(() => {
     const onFullscreen = () => { setFullscreen(Boolean(document.fullscreenElement)); map.current?.resize(); };
@@ -209,13 +217,30 @@ export function MapView() {
 
   const toggleFullscreen = async () => {
     try {
-      if (!shell.current || !document.fullscreenEnabled) throw new Error(t('fullscreenUnsupported'));
+      if (!shell.current) return;
+      if (!document.fullscreenEnabled) { setFullscreen(!fullscreen); setTimeout(() => map.current?.resize(), 0); return; }
       if (document.fullscreenElement) await document.exitFullscreen(); else await shell.current.requestFullscreen();
       map.current?.resize();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Fullscreen failed'); }
+    } catch {
+      setFullscreen(!fullscreen); setTimeout(() => map.current?.resize(), 0);
+    }
   };
 
-  return <div ref={shell} className="map-shell" data-map-state={status}>
+  useEffect(() => {
+    const instance = map.current; if (!instance || status !== 'ready') return;
+    instance.setPaintProperty('background', 'background-color', theme === 'dark' ? '#0f202b' : '#e8eef0');
+    instance.setPaintProperty('boundary-fill', 'fill-color', theme === 'dark' ? '#162c38' : '#f8fafc');
+    instance.setPaintProperty('boundary-line', 'line-color', theme === 'dark' ? '#83a4b6' : '#718096');
+    instance.setPaintProperty('area-outline', 'line-color', theme === 'dark' ? '#304b5a' : '#ffffff');
+  }, [theme, status]);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const previous = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [fullscreen]);
+
+  return <div ref={shell} className={`map-shell${fullscreen && !document.fullscreenElement ? ' map-fallback-fullscreen' : ''}`} data-map-state={status}>
     <div ref={container} className="map-canvas" role="region" aria-label={t('mapLabel')} aria-busy={status === 'loading'} data-flood-flag={scenario.floodFlag ?? ''} data-closed-count={closed.size} />
     {status === 'loading' && <div className="map-state"><div className="loading-bar" /><strong>{t('loadingMap')}</strong></div>}
     {status === 'error' && <div className="map-state map-error" role="alert"><strong>{t('mapUnavailable')}</strong><p>{error || t('mapInitError')}</p><button className="button primary" onClick={() => setRetryKey((value) => value + 1)}><RotateCcw size={15} />{t('retryMap')}</button></div>}

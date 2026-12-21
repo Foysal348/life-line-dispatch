@@ -17,6 +17,7 @@
     "brand:assets": "node scripts/generate_brand.mjs"
   },
   "dependencies": {
+    "@fontsource/noto-sans-bengali": "^5.3.1",
     "idb": "^8.0.3",
     "lucide-react": "^0.468.0",
     "maplibre-gl": "^5.0.0",

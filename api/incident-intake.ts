@@ -21,6 +21,10 @@ export function parseAiDraft(content: unknown): z.infer<typeof draftSchema> {
 }
 
 export default async function handler(request: { method?: string; body?: unknown }, response: { status: (code: number) => { json: (value: unknown) => void } }) {
+  if (request.method === 'GET') {
+    response.status(200).json({ available: Boolean(process.env.FIREWORKS_API_KEY && process.env.FIREWORKS_MODEL), runtime: 'serverless' });
+    return;
+  }
   if (request.method !== 'POST') { response.status(405).json({ error: 'Method not allowed' }); return; }
   const parsed = requestSchema.safeParse(request.body);
   if (!parsed.success) { response.status(400).json({ error: 'Invalid incident text' }); return; }

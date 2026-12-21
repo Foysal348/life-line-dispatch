@@ -39,6 +39,7 @@ describe('directed healthcare accessibility', () => {
     expect(open.areas[0].hospitalId).toBe('H0');
     expect(closed.areas[0].hospitalId).toBe('H1');
     expect(closed.areas[0].distanceM).toBe(200);
+    expect(closed.summary.reachablePopulation).toBe(open.summary.reachablePopulation);
   });
 
   it('marks access uncertain when an unknown hospital could provide the only route', () => {

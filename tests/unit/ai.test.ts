@@ -24,6 +24,13 @@ describe('AI incident response handling', () => {
     expect(() => parseAiDraft('```json\n{}')).toThrow('Ambiguous');
     expect(() => parseAiDraft('{}')).toThrow('schema');
   });
+  it('reports runtime availability without exposing credentials', async () => {
+    const response = responseRecorder();
+    await handler({ method: 'GET' }, response);
+    expect(response.result.code).toBe(200);
+    expect(response.result.body).toEqual({ available: false, runtime: 'serverless' });
+  });
+
   it('returns a manual-fallback status when credentials are unavailable', async () => {
     const response = responseRecorder();
     await handler({ method: 'POST', body: { text: 'Road closed', language: 'auto' } }, response);

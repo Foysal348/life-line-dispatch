@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Ambulance, ArrowRight, Check, CircleStop, Truck, UserCheck } from 'lucide-react';
 import { useAppStore, type AssignmentStatus } from '../store/useAppStore';
-import { recommendAllocations } from '../engines/allocation';
+import { explainUnallocatedIncidents, recommendAllocations, type AllocationBlockCode } from '../engines/allocation';
 import { SIMULATION_NOW } from '../data/simulation';
 import { analyzeResourceRoutes } from '../workers/analysisClient';
 import { Badge, EmptyState, Section, formatNumber } from './UI';
@@ -17,6 +17,7 @@ export function DispatchPanel() {
     return () => { current = false; };
   }, [scenario, resources]);
   const recommendations = useMemo(() => routeDistances ? recommendAllocations(incidents, resources, Date.parse(SIMULATION_NOW), routeDistances) : [], [incidents, resources, routeDistances]);
+  const allocationIssues = useMemo(() => routeDistances ? explainUnallocatedIncidents(incidents, resources, routeDistances, recommendations) : [], [incidents, resources, routeDistances, recommendations]);
   const active = assignments.filter((item) => ['assigned', 'departed', 'arrived'].includes(item.status));
   return <>
     <div className="panel-intro"><h1>{t('dispatchCoordination')}</h1><p>{t('dispatchIntro')}</p></div>
@@ -29,6 +30,7 @@ export function DispatchPanel() {
         return <article className="recommendation" key={recommendation.incidentId}><div><Badge tone="warning">{t('priority')} {recommendation.score}</Badge><h3>{incident.title}</h3><p><strong>{resource.name}</strong> · {t('capacity', { count: resource.capacity })}</p><details><summary>{t('whyPairing')}</summary><ul><li>{t('explanationUrgency', { urgency: incident.urgency })}</li><li>{t('explanationWaiting', { hours: (Math.max(0, Date.parse(SIMULATION_NOW) - Date.parse(incident.createdAt)) / 3600000).toFixed(1) })}</li><li>{t(incident.previousAssistance ? 'explanationPrevious' : 'explanationNoPrevious')}</li><li>{t('explanationPopulation', { count: formatNumber(incident.population) })}</li><li>{t('explanationCapabilities', { capabilities: resource.capabilities.join(', ') })}</li>{recommendation.routeQuality === 'network' && <li>{t('explanationDistance', { distance: `${((recommendation.distanceM ?? 0) / 1000).toFixed(1)} km` })}</li>}{recommendation.routeQuality === 'unavailable' && <li>{t('explanationNoDistance')}</li>}{resource.type === 'boat' && <li>{t('explanationBoat')}</li>}<li>{t('explanationCapacity', { capacity: resource.capacity })}</li></ul></details></div><button className="button primary" onClick={() => assignResource(incident.id, resource.id)}><UserCheck size={15} />{t('approveAssignment')}</button></article>;
       }) : <EmptyState title={t('noFeasible')} detail={t('noFeasibleDetail')} />}
     </Section>
+    <Section title={t('unmetIncidents', { count: allocationIssues.length })} description={t('unmetIncidentsDesc')}>{allocationIssues.map((issue) => { const incident = incidents.find((item) => item.id === issue.incidentId); if (!incident) return null; const reasonKeys: Record<AllocationBlockCode, Parameters<typeof t>[0]> = { 'not-verified': 'reasonNotVerified', 'not-waiting': 'reasonNotWaiting', 'no-network-location': 'reasonNoLocation', 'no-compatible-resources': 'reasonNoCapability', 'resources-unavailable': 'reasonUnavailable', 'no-reachable-route': 'reasonNoRoute', 'assigned-to-higher-priority': 'reasonHigherPriority' }; return <article className="unmet-row" key={issue.incidentId}><strong>{incident.title}</strong><p>{t(reasonKeys[issue.code])}</p>{issue.resourceIds.length > 0 && <small>{issue.resourceIds.map((id) => resources.find((resource) => resource.id === id)?.name).filter(Boolean).join(', ')}</small>}</article>; })}</Section>
     <Section title={t('activeAssignments', { count: active.length })} description={t('activeAssignmentDesc')}>
       {active.length ? active.map((assignment) => {
         const incident = incidents.find((item) => item.id === assignment.incidentId);
@@ -39,7 +41,7 @@ export function DispatchPanel() {
       }) : <EmptyState title={t('noActiveAssignments')} detail={t('noActiveDetail')} />}
     </Section>
     <Section title={t('incidentQueue', { count: incidents.filter((item) => item.status !== 'resolved').length })}>
-      <div className="incident-list">{incidents.map((incident) => <article key={incident.id}><div><strong>{incident.title}</strong><small>{t('estimatedPeople', { count: formatNumber(incident.population), urgency: incident.urgency, source: incident.source })}</small></div><Badge tone={incident.status === 'waiting' ? 'warning' : 'neutral'}>{incident.status}</Badge>{!incident.verified && <button className="button secondary" onClick={() => verifyIncident(incident.id)}>{t('verify')}</button>}</article>)}</div>
+      <div className="incident-list">{incidents.map((incident) => <article key={incident.id}><div><strong>{incident.title}</strong><small>{t('estimatedPeople', { count: formatNumber(incident.population), urgency: incident.urgency, source: t(incident.source === 'simulated' ? 'simulatedOperational' : incident.source === 'manual' ? 'manual' : incident.source === 'local-parser' ? 'localParser' : 'aiAssisted') })}</small><small>{incident.verified ? `${t('verifiedLabel')}: ${incident.verifiedAt ?? t('assistanceTimeUnknown')}` : t('reasonNotVerified')}</small></div><Badge tone={incident.status === 'waiting' ? 'warning' : 'neutral'}>{incident.status}</Badge>{!incident.verified && <button className="button secondary" onClick={() => verifyIncident(incident.id)}>{t('verify')}</button>}</article>)}</div>
     </Section>
     <Section title={t('resourceInventory')}><div className="resource-list">{resources.map((resource) => <div key={resource.id}>{resource.type === 'ambulance' ? <Ambulance size={17} /> : <Truck size={17} />}<span><strong>{resource.name}</strong><small>{resource.capabilities.join(', ')}</small></span><Badge tone={resource.available ? 'success' : 'neutral'}>{resource.available ? t('available') : t('assigned')}</Badge></div>)}</div></Section>
   </>;
