@@ -4,7 +4,7 @@
 
 Life Line Dispatch is an offline-first disaster response decision-support application for Feni, Bangladesh. It helps coordinators review historical flood scenarios, identify communities requiring verification, coordinate limited resources, compare infrastructure repairs, and preserve operational state during connectivity outages.
 
-The application is under active implementation. It is a human-reviewed coordination and simulation tool, not a field-certified navigation or autonomous rescue system.
+The application is a functional human-reviewed coordination and simulation tool, not a field-certified navigation or autonomous rescue system. Current verification and remaining limitations are documented in `docs/TEST-RESULTS.md` and `docs/LIMITATIONS.md`.
 
 ## Application preview
 
@@ -26,7 +26,7 @@ The application is under active implementation. It is a human-reviewed coordinat
 Requirements: Node.js 22+ and Python 3.12+ only when regenerating the packaged data.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -55,10 +55,15 @@ python scripts/prepare_data.py --input "path/to/feni.json" --boundaries "path/to
 - `docs/PROJECT-PLAN.md` — dependency-based delivery plan
 - `docs/REQUIREMENTS.md` — complete feature checklist
 - `docs/ARCHITECTURE.md` — system design and trade-offs
+- `docs/ALGORITHMS.md` — graph, allocation, repair, coverage, and prioritization semantics
 - `docs/VALIDATION.md` — correctness methodology
 - `docs/TEST-RESULTS.md` — actual test outcomes
 - `docs/BENCHMARKS.md` — measured performance only
 - `docs/LIMITATIONS.md` — operational and data boundaries
+- `docs/BUG-TRACKER.md` — issue-level root causes and verification
+- `docs/DEPLOYMENT.md` — release checklist
+- `docs/DEMO.md` — reproducible four-minute demonstration
+- `docs/SUBMISSION-CHECKLIST.md` — repository and owner submission checklist
 - `PRIOR-WORK.md` — previous prototype capabilities
 - `AI-DISCLOSURE.md` — material AI assistance
 

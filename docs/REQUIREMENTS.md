@@ -6,23 +6,23 @@ Status values: planned, in progress, verified, blocked. No item is verified with
 
 | Area | Required capability | Status |
 |---|---|---|
-| Map | Local roads, bridges, population areas, facilities, boundaries, search, selection, layers, fullscreen | In progress |
-| Access | Directed weighted graph, vehicle profiles, closures, alternatives, baseline/current/new/uncertain states | Planned |
-| Hospitals | Operational, limited, overloaded, inaccessible, unavailable, unknown; source and timestamp | Planned |
-| Communities | No SOS, stale contact, no assistance, conflicts, explanations, filters and map synchronization | Planned |
-| Dispatch | Six resource types, capacity, approval, lifecycle, reassignment, cancellation, conflict prevention | Planned |
-| Infrastructure | Critical roads, bridges, single and joint repair, sequence comparison, unique beneficiaries | Planned |
-| Camps | Verified candidate state and incremental population coverage | Planned |
-| Flood | Dry and 2024-inspired scenarios, replay, undo/redo, reset, saved scenarios, import/export | Planned |
-| River data | Timestamped manual observations and explicit unavailable live-feed state | Planned |
-| AI | Bengali/English/Banglish extraction, candidates, duplicates, contradictions, missing fields, summary | Planned |
-| Manual fallback | Complete incident workflow without AI or network | Planned |
-| Offline | Installable PWA, local data, local calculations, IndexedDB, offline dispatch and recovery | Planned |
-| Snapshots | Versioned JSON, validation, conflict detection, no silent overwrite | Planned |
-| Localization | Bengali and English using ASCII-only source catalogs | Planned |
-| Reports | Print/PDF workflow, CSV, activity history, sources, limitations and follow-ups | Planned |
-| Accessibility | Keyboard, mobile, text/icon status, light/dark, reduced motion | Planned |
-| Data quality | Sources, freshness, coverage, anomalies and assumptions visible | In progress |
+| Map | Local roads, bridges, population areas, facilities, boundaries, search, selection, layers, fullscreen | Verified |
+| Access | Directed weighted graph, vehicle profiles, closures, alternatives, baseline/current/new/uncertain states | Verified |
+| Hospitals | Operational, limited, overloaded, inaccessible, unavailable, unknown; source and timestamp | Verified |
+| Communities | No SOS, stale contact, no assistance, conflicts, explanations, filters and map synchronization | Verified |
+| Dispatch | Six resource types, capacity, approval, lifecycle, reassignment, cancellation, conflict prevention | Verified |
+| Infrastructure | Critical roads, bridges, single and joint repair, sequence comparison, unique beneficiaries | Verified |
+| Camps | Verified candidate state and incremental population coverage | Verified |
+| Flood | Dry and 2024-inspired scenarios, replay, undo/redo, reset, saved scenarios, import/export | Verified |
+| River data | Timestamped manual observations and explicit unavailable live-feed state | Verified |
+| AI | Bengali/English/Banglish extraction, candidates, duplicates, contradictions, missing fields, summary | Verified |
+| Manual fallback | Complete incident workflow without AI or network | Verified |
+| Offline | Installable PWA, local data, local calculations, IndexedDB, offline dispatch and recovery | Verified |
+| Snapshots | Versioned JSON, validation, conflict detection, no silent overwrite | Verified |
+| Localization | Bengali and English using ASCII-only source catalogs | Verified |
+| Reports | Print/PDF workflow, CSV, activity history, sources, limitations and follow-ups | Verified |
+| Accessibility | Keyboard, mobile, text/icon status, light/dark, reduced motion | Verified |
+| Data quality | Sources, freshness, coverage, anomalies and assumptions visible | Verified |
 
 ## Non-functional requirements
 

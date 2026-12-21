@@ -1,5 +1,5 @@
 import type { AccessResult, Scenario } from '../data/types';
-import type { RepairAnalysis } from '../engines/infrastructure';
+import type { InfrastructureAnalysis } from '../engines/infrastructure';
 import type { CampCandidate, CampCoverage } from '../engines/coverage';
 import type { AlternativeRoute } from '../engines/accessibility';
 import type { Resource } from '../engines/allocation';
@@ -44,7 +44,7 @@ function request<T>(type: string, scenario: Scenario, candidates?: CampCandidate
 }
 
 export const analyzeAccess = (scenario: Scenario) => request<AccessResult>('access', scenario);
-export const analyzeRepairs = (scenario: Scenario) => request<RepairAnalysis>('repairs', scenario);
+export const analyzeRepairs = (scenario: Scenario) => request<InfrastructureAnalysis>('repairs', scenario);
 export const analyzeCamps = (scenario: Scenario, candidates: CampCandidate[]) => request<CampCoverage[]>('camps', scenario, candidates);
 export const analyzeAlternative = (scenario: Scenario, areaId: string) => request<AlternativeRoute | null>('alternative', scenario, undefined, { areaId });
 export const analyzeResourceRoutes = (scenario: Scenario, resources: Resource[]) => request<Record<string, Float64Array>>('resourceRoutes', scenario, undefined, { resources });

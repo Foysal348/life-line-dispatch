@@ -10,6 +10,9 @@
 - Operational incidents, resources, contact history, and camp suitability are simulated unless explicitly marked otherwise.
 - Local-first storage is not a shared multi-agency backend and does not send emergency messages.
 - AI output is an unverified draft until a human approves it.
-- Offline availability must be demonstrated on a prepared device; a service worker alone is not proof.
+- Offline reload, every core section, dispatch recovery, and data-quality access were tested in production Chrome on a prepared device. Other browsers/devices still require their own preparation and verification.
 - Previous 20/31 and 61.3% road-model results are small-sample historical comparisons, not application accuracy.
 - External live river and forecast integration is unavailable until an authorized feed is independently verified.
+- Raw UNOSAT flood polygons are not bundled; the map displays historical road-level model flags rather than a complete satellite-water layer.
+- The application is a single-device local workspace, not a real-time multi-user operations service.
+- The repair search is bounded and the sequence is greedy; neither is presented as globally optimal.

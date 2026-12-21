@@ -26,3 +26,11 @@ The initial audit was followed by application implementation. Current recovery c
 - Added production browser tests for icon dimensions/pixels, service-worker assets, worker retry, snapshot state preservation, scenario conflicts, preference persistence, repair history, and API offline exclusion.
 - Captured every major section in desktop English/light and mobile Bengali/dark modes; representative images are in `docs/images/`.
 - Added BUG-30 and BUG-31 for marker lifecycle and repair-candidate ranking defects discovered during visual review.
+
+## 2026-12-20 — Final verification
+
+- Completed bounded critical-road analysis and greedy five-step repair sequencing with exact displayed outcome recalculation.
+- Final regression: 39/39 unit tests and 19/19 browser tests passed.
+- Actual final-run measurements: readiness 2.376 s, map ready 2.876 s, closure 0.738 s, community render 0.341 s.
+- Reconciled algorithms, requirements, limitations, deployment readiness, screenshots, and disclosures.
+- No external deployment, competition submission, or live runtime inference was performed.

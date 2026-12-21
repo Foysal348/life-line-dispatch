@@ -48,8 +48,9 @@ test('repair application, undo, and redo keep road state and snapshots consisten
   await page.getByRole('button', { name: 'Infrastructure', exact: true }).click();
   await page.getByRole('button', { name: 'Run repair analysis' }).click();
   await expect(page.locator('.repair-card').first()).toBeVisible({ timeout: 60000 });
-  await page.locator('.repair-card').first().getByRole('button', { name: 'Preview' }).click();
-  await page.locator('.repair-card').first().getByRole('button', { name: 'Apply' }).click();
+  const repairCard = page.locator('.panel-section').filter({ has: page.getByText('Single-road repairs', { exact: true }) }).locator('.repair-card').first();
+  await repairCard.getByRole('button', { name: 'Preview' }).click();
+  await repairCard.getByRole('button', { name: 'Apply' }).click();
   await page.getByRole('button', { name: 'Scenarios', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export snapshot' }).click();

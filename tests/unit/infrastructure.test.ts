@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeRepairs } from '../../src/engines/infrastructure';
+import { analyzeCriticalRoads, analyzeInfrastructure, analyzeRepairs } from '../../src/engines/infrastructure';
 import { analyzeCampCoverage } from '../../src/engines/coverage';
 import { baselineScenario } from '../../src/engines/accessibility';
 import { network, road } from './fixtures';
@@ -15,6 +15,21 @@ describe('infrastructure and camp analysis', () => {
     expect(new Set(result.pairs[0].roadIds)).toEqual(new Set([0, 1]));
     expect(result.pairs[0].gainPopulation).toBe(100);
     expect(result.pairsSearched).toBe(1);
+  });
+
+  it('builds a joint first step when no single road restores access', () => {
+    const data = network([
+      road(0, 0, 1), road(1, 1, 2), road(2, 2, 3), road(3, 3, 4),
+    ], [['H0', 0]], [['A0', 100, 4]]);
+    const result = analyzeInfrastructure(data, baselineScenario({ closedRoads: [0, 1] }));
+    expect(result.sequence[0].cumulativeGain).toBe(100);
+    expect(result.sequence[0].roadIds).toHaveLength(2);
+  });
+
+  it('measures population loss for a critical road closure', () => {
+    const data = network([road(0, 0, 1, 100, { bridge: true })], [['H0', 0]], [['A0', 100, 1]]);
+    const result = analyzeCriticalRoads(data, baselineScenario());
+    expect(result[0].populationCut).toBe(100);
   });
 
   it('includes pedestrian-only connections in walking repair analysis without claiming safety', () => {

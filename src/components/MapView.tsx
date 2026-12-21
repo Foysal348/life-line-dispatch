@@ -148,7 +148,15 @@ export function MapView() {
         setStatus('error'); setError(event.error?.message || 'Geographic rendering failed');
       }
     });
-    const observer = new ResizeObserver(() => instance.resize());
+    let previousWidth = container.current?.getBoundingClientRect().width ?? 0;
+    const observer = new ResizeObserver(() => {
+      instance.resize();
+      const nextWidth = container.current?.getBoundingClientRect().width ?? 0;
+      if (Math.abs(nextWidth - previousWidth) > 100 && latest.current.network && instance.loaded()) {
+        instance.fitBounds(latest.current.network.bbox, { padding: 24, maxZoom: 11, duration: 0 });
+      }
+      previousWidth = nextWidth;
+    });
     observer.observe(container.current);
     return () => {
       disposed = true; observer.disconnect(); markers.current.forEach((marker) => marker.remove()); markers.current = [];

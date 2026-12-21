@@ -19,6 +19,8 @@ button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .48; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid #2a9d8f; outline-offset: 2px; }
 button, a, input, select { -webkit-tap-highlight-color: transparent; }
+input, select, textarea, button { scroll-margin-top: 72px; }
+.upazila-marker { transform: translateY(12px); }
 .app-shell { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 .topbar { height: 68px; flex: 0 0 68px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 24px; padding: 0 20px; z-index: 30; }
 .brand { display: flex; align-items: center; gap: 11px; min-width: 240px; }

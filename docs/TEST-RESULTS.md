@@ -1,26 +1,45 @@
 # Test Results
 
-## Current checkpoint
+## Final verified checkpoint
 
-Environment: Windows, Node.js 24.18.0, installed Chrome via Playwright, production Vite preview.
+Environment: Windows x64, Node.js 24.18.0, installed Chrome/Headless Chrome via Playwright, Vite production preview.
 
 | Command / check | Actual result |
 |---|---|
-| `npm test` | 37/37 tests passed in 10 files |
+| `npm test` | 39/39 tests passed in 10 files |
 | `npm run build` | TypeScript and Vite production build passed; PWA assets generated |
-| `npm audit` | 0 vulnerabilities at last run |
-| `npm run test:e2e` | 11/11 browser tests passed after both interrupted failures were fixed |
-| Production map dimension check | Fixed from 790 x 0 px to 790 x 780 px at 1440 x 900 viewport |
-| Production map after 15 seconds | Roads, population areas, boundaries, and six public-facility markers visibly rendered |
-| Offline reload and dispatch recovery | Passed |
-| Mobile Bengali and serious/critical axe checks | Passed at 375 x 667 before expanded responsive matrix |
+| `npm audit` | 0 vulnerabilities |
+| `npm run test:e2e` | 19/19 browser tests passed |
+| Production map dimensions | Restored from 790 x 0 px failure to 790 x 780 px at 1440 x 900 |
+| Production map content | Roads, areas, boundaries, six facilities, and six upazila labels verified with feature counts and pixel diversity |
+| Offline verification | Every core section, audit data, map content, dispatch recovery, snapshot export, and AI-disabled fallback passed offline |
+| Snapshot recovery | Invalid relationships preserve state; valid import and explicit conflict cancellation pass |
+| Worker recovery | Transient geographic-load failure recovers through Retry calculation |
+| Responsive matrix | 320, 360, 375, 390, 412, 768, 850, 1024, 1366, 1440, and 1920 px passed |
+| Localization | Catalog parity, ASCII-only storage, spelling, hardcoded-JSX scan, and desktop/mobile rendered checks passed |
+| Accessibility | Serious/critical axe violations were removed in the tested overview; keyboard/focus and semantic controls are used throughout |
+| Branding | All SVG/PNG assets, icon dimensions, pixel diversity, header, and service-worker references passed |
+| Repair workflow | Apply, undo, redo, and snapshot consistency passed |
 
-## Resolved interrupted browser failures
+## Visual evidence
 
-1. Dry replay now uses a clear `Dry baseline` label; tests also assert a null flood flag and zero newly disconnected population.
-2. Navigation buttons retain localized accessible names at icon-only breakpoints. The responsive test also uses a language-independent theme control locator.
+Representative reviewed images are committed in `docs/images/`:
 
-The full 11-test browser suite passed at the recovery milestone. Branding, recovery, and visual suites subsequently passed 8/8 selected tests, including invalid imports, worker retry, repair undo/redo, API exclusion, preferences, and all-screen desktop/mobile captures. Final combined QA remains before release readiness.
+- `desktop-overview.png`
+- `desktop-dispatch.png`
+- `desktop-infrastructure.png`
+- `mobile-bengali-overview.png`
+
+The visual suite also captures every major section in desktop English/light and mobile Bengali/dark modes. All six public facility points were independently found inside their expected upazila polygons.
+
+## Resolved interrupted failures
+
+1. Dry replay uses `Dry baseline`; tests assert null flood flag and zero newly disconnected population.
+2. Icon-only navigation retains localized accessible names; the theme test uses a stable language-independent locator.
+
+## Scope of verification
+
+Passing tests do not establish field accuracy, real-time operational readiness, or current road/hospital conditions. Runtime Fireworks inference was not tested because credentials were not supplied; its manual fallback and server failure handling were tested. External deployment has not occurred.
 
 ## Read-only audit checks
 

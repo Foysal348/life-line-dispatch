@@ -4,31 +4,33 @@ Last updated: 2026-12-20
 
 ## Current state
 
-- Active work: comprehensive bug-fix verification, followed by branding and final release QA.
-- Repository and remote `main` are synchronized at the milestone recorded in `DEVELOPMENT-LOG.md`.
-- Core offline coordination workflows are implemented. Some validation, visual, performance, and release checks remain.
+- All fifteen planned phases are implemented and verified at the documented simulation/decision-support scope.
+- Final regression: 39/39 unit tests and 19/19 production browser tests pass.
+- Actual performance met the documented readiness and closure targets in two local runs.
+- Runtime Fireworks inference remains optional and unconfigured; manual incident workflows are verified.
+- External deployment and competition submission have not occurred.
 - Private planning and competition evidence remain outside this repository.
 
 ## Phase checklist
 
 | Phase | Objective | Dependencies | Implementation status | Tests executed | Known issues / remaining work | Next action |
 |---|---|---|---|---|---|---|
-| 01 | Audit both prototypes and datasets | Documentation and public/local data | Verified | Independent graph, reachability, repair, schema, and 20/31 checks | Raw source projections and some licenses remain documented | Maintain provenance |
-| 02 | Acquire and validate permitted data | Source access and licenses | Implemented with documented limitations | Package schema, geometry, counts, checksums and audit checks | Direction/speed/current operations unavailable; no live feed | Preserve data-quality warnings |
-| 03 | Architecture and initialization | Existing repository | Verified | TypeScript, production build, dependency audit | MapLibre chunk remains large | Optimize only if measurements justify |
-| 04 | Professional product design | Phase 03 | In progress | Responsive matrix and axe smoke check | Branding and all-screen premium visual review remain | Apply rescue-boat identity and review screenshots |
-| 05 | Geospatial engine | Validated local package | Implemented; verification expanded | Real rendered content, source readiness, resize, fullscreen, offline | Direction/layer data remain unavailable | Final visual checks |
-| 06 | Healthcare accessibility | Graph and scenario model | Implemented | Directed, weighted, alternative, unknown, hospital and property tests | No travel times without speed data | Preserve limitations |
-| 07 | Forgotten communities | Community and operational state | Implemented | Lifecycle, unique IDs, explanation and list tests | Operational history simulated | Final UI verification |
-| 08 | Dispatch | Incidents and resources | Implemented | Lifecycle, route-aware selection, conflict and offline recovery tests | No real messaging; more invalid-state browser tests | Final invalid-import tests |
-| 09 | Infrastructure intelligence | Accessibility engine | Implemented | Paired repair and pedestrian fixtures | Candidate search bounded; repair-history browser test pending | Verify apply/undo/snapshot |
-| 10 | Facility intelligence | Hospital and candidate data | Implemented | Hospital semantics, camp direction and worker browser tests | Camp suitability simulated | Final visual verification |
-| 11 | Flood simulation and replay | Scenario commands | Implemented | Replay, external-state synchronization and dry calculation tests | No live forecast | Final scenario tests |
-| 12 | AI incident intelligence | Optional runtime credentials | Implemented; runtime not configured | Plain/fenced/malformed/schema/credential/failure unit tests | No real inference test without credentials | Preserve manual fallback |
-| 13 | Offline, localization, reporting | Integrated domain state | Implemented; final checks active | Offline all sections, localization parity, snapshots, print/CSV | Full Bengali visual review and invalid imports remain | Complete QA |
-| 14 | Comprehensive QA | Integrated application | In progress | 35/35 unit; 11/11 browser | Performance, all-screen screenshots, transient worker/API tests | Run final verification |
-| 15 | Documentation and release preparation | Verified application | In progress | Docs and repository checks active | Deployment and submission not authorized | Finalize after QA |
+| 01 | Audit both prototypes and datasets | Documentation and public/local data | Verified | Independent graph, reachability, repair, schema, and 20/31 checks | Raw source projections and some license details remain documented | Maintain provenance |
+| 02 | Acquire and validate permitted data | Source access and licenses | Verified for packaged historical data | Schema, geometry, counts, checksums, and audit checks | No current operational feed, direction, or speed attributes | Acquire authoritative updates before real use |
+| 03 | Architecture and initialization | Existing repository | Verified | TypeScript, build, dependency audit | MapLibre lazy chunk remains large but measured | Monitor performance |
+| 04 | Professional product design | Phase 03 | Verified | Responsive matrix, light/dark, Bengali/English, screenshots, branding | None at simulation scope | Preserve design system |
+| 05 | Geospatial engine | Validated local package | Verified | Real content, readiness, updates, layers, resize, fullscreen, offline | Raw flood polygons and direction/layer data unavailable | Add only with verified sources |
+| 06 | Healthcare accessibility | Graph and scenario model | Verified | Directed, weighted, alternatives, unknowns, hospital and property tests | No travel-time claims without speed data | Preserve limitations |
+| 07 | Forgotten communities | Community and operational state | Verified | Lifecycle, unique identity, explanation, filtering, pagination | Operational history simulated | Replace with verified field data when available |
+| 08 | Dispatch | Incidents and resources | Verified | Lifecycle, route-aware selection, conflicts, offline recovery | No real messaging or multi-user backend | Add authorized backend only for real operations |
+| 09 | Infrastructure intelligence | Accessibility engine | Verified | Critical roads, paired repairs, sequence, pedestrian fixtures, apply/undo/redo | Bounded candidates and greedy sequence | Disclose search limits |
+| 10 | Facility intelligence | Hospital and candidate data | Verified | Hospital semantics, camp direction and browser analysis | Camp suitability simulated | Verify field sites before use |
+| 11 | Flood simulation and replay | Scenario commands | Verified | Replay, dry calculations, external-state synchronization | No live forecast | Integrate only authorized verified feed |
+| 12 | AI incident intelligence | Optional runtime credentials | Verified implementation; runtime blocked by credentials | Plain/fenced/malformed/schema/credential/failure tests | No live inference claim | Configure server credentials separately if approved |
+| 13 | Offline, localization, reporting | Integrated domain state | Verified | Offline all sections, snapshots, localization, print/CSV, recovery | Prepared-device/browser specific | Test additional target devices |
+| 14 | Comprehensive QA | Integrated application | Verified | 39 unit and 19 browser tests; benchmarks and visual review | No field validation | Maintain regression suite |
+| 15 | Documentation and release preparation | Verified application | Verified locally | Docs, disclosures, screenshots, reproducible build and Git checks | External deployment/submission not authorized | Deploy only after separate approval |
 
-## Acceptance rules
+## Resume instructions
 
-A phase is verified only after its acceptance criteria are tested and actual results are recorded. Blocked integrations remain visible. Each meaningful verified milestone receives an English commit and is pushed after review.
+Read `BUG-TRACKER.md`, `TEST-RESULTS.md`, `BENCHMARKS.md`, and this file first. Run `npm ci`, `npm test`, `npm run build`, and `npm run test:e2e` before changing the verified baseline. Keep limitations visible and never convert simulated records into claimed real operations.

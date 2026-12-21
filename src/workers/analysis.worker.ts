@@ -4,7 +4,7 @@ import type { NetworkData, Scenario } from '../data/types';
 import { computeAccessibility, findAlternativeRoute } from '../engines/accessibility';
 import { buildGraph, multiSourceDijkstra } from '../engines/graph';
 import type { Resource } from '../engines/allocation';
-import { analyzeRepairs } from '../engines/infrastructure';
+import { analyzeInfrastructure } from '../engines/infrastructure';
 import { analyzeCampCoverage, type CampCandidate } from '../engines/coverage';
 
 let networkPromise: Promise<NetworkData> | null = null;
@@ -28,7 +28,7 @@ worker.onmessage = async (event: MessageEvent) => {
       const result = computeAccessibility(network, scenario as Scenario);
       worker.postMessage({ requestId, type, result });
     } else if (type === 'repairs') {
-      const result = analyzeRepairs(network, scenario as Scenario, 8);
+      const result = analyzeInfrastructure(network, scenario as Scenario);
       worker.postMessage({ requestId, type, result });
     } else if (type === 'camps') {
       const result = analyzeCampCoverage(network, scenario as Scenario, event.data.candidates as CampCandidate[]);

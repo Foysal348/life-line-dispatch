@@ -71,3 +71,40 @@ export function analyzeRepairs(network: NetworkData, scenario: Scenario, candida
     pairsPossible: totalClosed * (totalClosed - 1) / 2, truncated: totalClosed > candidates.length,
   };
 }
+
+export interface CriticalRoadResult { roadId: number; populationCut: number; bridge: boolean; lengthM: number }
+export interface RepairSequenceStep { step: number; roadIds: number[]; incrementalGain: number; cumulativeGain: number }
+export interface InfrastructureAnalysis extends RepairAnalysis { critical: CriticalRoadResult[]; sequence: RepairSequenceStep[] }
+
+export function analyzeCriticalRoads(network: NetworkData, scenario: Scenario, limit = 12): CriticalRoadResult[] {
+  const current = computeAccessibility(network, scenario);
+  const closed = effectiveClosedRoads(network, scenario);
+  const candidates = network.roads.filter((road) => !closed.has(road.id) && vehicleAllows(road, scenario.vehicle) && (road.bridge || ['trunk', 'primary', 'secondary', 'tertiary'].includes(road.kind)))
+    .sort((a, b) => Number(b.bridge) - Number(a.bridge) || b.lengthM - a.lengthM || a.id - b.id)
+    .slice(0, limit);
+  return candidates.map((road) => {
+    const result = computeAccessibility(network, { ...scenario, closedRoads: [...new Set([...scenario.closedRoads, road.id])], reopenedRoads: scenario.reopenedRoads.filter((id) => id !== road.id) });
+    return { roadId: road.id, populationCut: current.summary.reachablePopulation - result.summary.reachablePopulation, bridge: road.bridge, lengthM: road.lengthM };
+  }).sort((a, b) => b.populationCut - a.populationCut || a.roadId - b.roadId);
+}
+
+export function analyzeInfrastructure(network: NetworkData, scenario: Scenario): InfrastructureAnalysis {
+  const repairs = analyzeRepairs(network, scenario, 8);
+  const critical = analyzeCriticalRoads(network, scenario);
+  const sequence: RepairSequenceStep[] = [];
+  let working = { ...scenario };
+  let cumulative = 0;
+  for (let index = 0; index < 5; index += 1) {
+    const analysis = analyzeRepairs(network, working, 6);
+    const best = [analysis.single[0], analysis.pairs[0]].filter(Boolean).sort((a, b) => b.gainPopulation - a.gainPopulation)[0];
+    if (!best || best.gainPopulation <= 0) break;
+    cumulative += best.gainPopulation;
+    sequence.push({ step: index + 1, roadIds: best.roadIds, incrementalGain: best.gainPopulation, cumulativeGain: cumulative });
+    working = {
+      ...working,
+      closedRoads: working.closedRoads.filter((id) => !best.roadIds.includes(id)),
+      reopenedRoads: [...new Set([...working.reopenedRoads, ...best.roadIds])],
+    };
+  }
+  return { ...repairs, critical, sequence };
+}
