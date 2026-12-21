@@ -50,7 +50,30 @@ Last updated: 2026-12-20. Status values: investigating, in progress, verified, b
 | BUG-39 | Bengali terminology and offline font were incorrect/incomplete | Corrected operational terminology, normalized facility display names, and bundled Noto Sans Bengali | Verified |
 | BUG-40 | Mobile navigation could clip or show simultaneous scrollbars | Hidden vertical overflow, horizontal tab scrolling, comfortable targets, and persistent language label | Verified |
 | BUG-41 | Forms used generic alerts and could emit uncaught errors | Accessible inline validation, no alert suppression, and page-error assertions in clean browser workflows | Verified |
+| BUG-42 | Snapshot lifecycle states could enable duplicate active assignments | Enforce assignment/incident/resource agreement and terminal availability; lifecycle regression fixtures pass | Verified |
+| BUG-43 | Historical resolution masked newer waiting/cancelled incidents | Separate current need from assistance history; new fixtures and priority explanations pass | Verified |
+| BUG-44 | Manual incidents never accrued waiting time | Separate simulation and real clocks; manual waiting-time fixture passes | Verified |
+| BUG-45 | Repair/camp results could remain for a different scenario | Invalidate by scenario/version and block stale application; browser checks pass | Verified |
+| BUG-46 | Snapshot conflicts ignored operational changes | Compare operational arrays and require review before replacement; new-work browser test passes | Verified |
+| BUG-47 | UI could export values that failed reimport | Align limits and validate exports before download; zero-person and invalid-value fixtures pass | Verified |
+| BUG-48 | Optional collections bypassed uniqueness/reference checks | Validate communities, observations, saved scenarios, and their road/hospital references | Verified |
+| BUG-49 | Assignment timestamps did not enforce lifecycle history | Require prior states and chronological timestamps; malformed histories rejected | Verified |
+| BUG-50 | Alternative routes could appear for stale area/scenario or fail silently | Request generation guards and visible no-result/error feedback; browser race check passes | Verified |
+| BUG-51 | Cancelled-assignment points used the wrong explanation | Use the cancellation factor key and test it explicitly | Verified |
+| BUG-52 | Editing a parsed incident left stale metadata and ignored capability selection | Invalidate edited drafts and export the visible capability choice; browser test passes | Verified |
+| BUG-53 | Route-worker failure was misreported as unreachable routes | Explicit retryable route error; injected worker-failure browser test passes | Verified |
+| BUG-54 | Bengali mode exposed internal codes and stale translated state | Operational formatters, translation-key state, localized generated labels, and locale-aware dates/numbers | Verified |
+| BUG-55 | Mobile cards overlapped and dark status contrast failed | Exclusive selections, named close controls, and higher-contrast dark status colors | Verified |
+| BUG-56 | Facility results did not select the requested facility | Select, scroll, focus, and highlight the requested facility; browser test passes | Verified |
+| BUG-57 | AI requests could hang or apply out of order | Client timeouts, in-flight state, and request-generation guards; timeout and ordering tests pass | Verified |
+| BUG-58 | Bengali duplicate/contradiction review used ASCII-only tokenization | Unicode-aware matching and Bengali location aliases; offline duplicate test passes | Verified |
+| BUG-59 | Hiding roads left the selected highlight and narrow-screen collisions | Synchronize selected-road visibility and dismiss narrow-screen selection before layer editing | Verified |
+| BUG-60 | Keyboard/dialog support was incomplete outside default view | Search-based feature selection, fullscreen Escape, reset focus management, and dialog tests | Verified |
+| BUG-61 | Map error handler captured stale loading state | Use actual load lifecycle state and nonfatal post-ready warnings; map suite passes | Verified |
+| BUG-62 | Root-absolute URLs prevented subpath hosting | Base-aware asset/API paths and production `/app/` rendering test pass | Verified |
+| BUG-63 | Relative worker data URL resolved under `/assets/` | Resolve worker data against deployment root; production worker/map tests pass | Verified |
+| BUG-64 | Scrollable operations panel was not keyboard accessible | Focusable labelled operations region; full language/theme accessibility matrix passes | Verified |
 
 ## Current verification boundary
 
-All 41 recorded issues are verified resolved at the documented simulation/decision-support scope. Final verification includes 42/42 unit tests and the complete browser suite. Actual benchmarks and visual evidence are recorded. Runtime AI remains separately unconfigured, and no field certification or deployment is claimed.
+All 64 recorded issues are verified resolved at the documented simulation/decision-support scope. Final verification includes unit, production browser, visual, responsive, offline, accessibility, and subpath-hosting checks. Actual benchmarks and visual evidence are recorded. Runtime AI remains separately unconfigured, and no field certification or external deployment is claimed.

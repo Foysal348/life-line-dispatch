@@ -6,10 +6,10 @@ Environment: Windows x64, Node.js 24.18.0, installed Chrome/Headless Chrome via 
 
 | Command / check | Actual result |
 |---|---|
-| `npm test` | 42/42 tests passed in 11 files |
+| `npm test` | 48/48 tests passed in 12 files |
 | `npm run build` | TypeScript and Vite production build passed; PWA assets generated |
 | `npm audit` | 0 vulnerabilities |
-| `npm run test:e2e` | 28/28 browser tests passed in the final combined run |
+| `npm run test:e2e` | 40/40 browser tests passed after the final label-assertion correction |
 | Production map dimensions | Restored from 790 x 0 px failure to 790 x 780 px at 1440 x 900 |
 | Production map content | Roads, areas, boundaries, six facilities, and six upazila labels verified with feature counts and pixel diversity |
 | Offline verification | Every core section, audit data, map content, dispatch recovery, snapshot export, and AI-disabled fallback passed offline |
@@ -45,6 +45,16 @@ The visual suite also captures every major section in desktop English/light and 
 - Every initial incident has a recommendation or a specific unmet reason.
 - New incidents and river observations survive immediate reloads; confirmed reset clears them.
 - Scenario model/step history, sector search, marker propagation, fullscreen fallback, and clean-browser page-error checks pass.
+
+## Stability audit additions
+
+- Snapshot lifecycle, relational integrity, operational conflict review, optional-record uniqueness, chronological timestamps, and validated exports are covered.
+- Historical assistance no longer masks newer waiting/cancelled needs; manual waiting time advances independently of simulation time.
+- Repair/camp results invalidate on scenario changes; alternative-route and AI responses have stale-request guards.
+- Route-worker failure is explicit and retryable. Parsed draft edits invalidate stale metadata.
+- Facility selection/focus, Bengali duplicate review, Unicode search, dark contrast, mobile card exclusivity, and keyboard dialog behavior are verified.
+- Production data and map content render under an `/app/` subpath.
+- Axe serious/critical checks pass across every core panel in English/Bengali and light/dark modes.
 
 ## Scope of verification
 

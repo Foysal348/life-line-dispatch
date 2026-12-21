@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Redo2, RotateCcw, Save, Undo2, Upload } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import type { FloodFlag } from '../data/types';
@@ -6,6 +6,7 @@ import { parseSnapshot, snapshotConflict, type Snapshot } from '../domain/snapsh
 import { downloadText } from '../utils/export';
 import { Badge, Section } from './UI';
 import { useT } from '../i18n/useTranslation';
+import type { MessageKey } from '../i18n/messages';
 
 const modelFlags: Record<string, { peak: FloodFlag; late: FloodFlag }> = {
   satellite: { peak: 'sat_peak', late: 'sat_late' },
@@ -17,16 +18,26 @@ export function ScenariosPanel() {
   const state = useAppStore();
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
+  const resetButton = useRef<HTMLButtonElement>(null);
   const model = Object.entries(modelFlags).find(([, flags]) => Object.values(flags).includes(state.scenario.floodFlag as FloodFlag))?.[0] ?? 'depth';
   const step = state.scenario.floodFlag === null ? 0 : state.scenario.floodFlag.endsWith('peak') ? 1 : 2;
   const [pendingSnapshot, setPendingSnapshot] = useState<Snapshot | null>(null);
   const [importError, setImportError] = useState('');
-  const [observationError, setObservationError] = useState('');
+  const [observationErrorKey, setObservationErrorKey] = useState<MessageKey | null>(null);
+  const observationError = observationErrorKey ? t(observationErrorKey) : '';
+  const setObservationError = (key: MessageKey | null) => setObservationErrorKey(key);
   const [resetConfirm, setResetConfirm] = useState(false);
+  useEffect(() => {
+    if (!resetConfirm) return;
+    (document.querySelector('[data-reset-dialog]') as HTMLElement | null)?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setResetConfirm(false); };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); resetButton.current?.focus(); };
+  }, [resetConfirm]);
   const [station, setStation] = useState('Muhuri at Parashuram');
   const [level, setLevel] = useState('');
   const [observedAt, setObservedAt] = useState('2024-08-24T12:00');
-  const exportSnapshot = () => {
+  const exportSnapshot = (): boolean => {
     const snapshot: Snapshot = {
       format: 'life-line-dispatch-snapshot', version: 1, exportedAt: new Date().toISOString(),
       dataset: { district: 'Feni', version: 1, sourceSha256: String(state.network?.provenance.sourceSha256 ?? '') },
@@ -34,20 +45,27 @@ export function ScenariosPanel() {
       assignments: state.assignments, activity: state.activity, communities: state.communities,
       observations: state.observations, savedScenarios: state.savedScenarios,
     };
-    downloadText(`life-line-${Date.now()}.json`, JSON.stringify(snapshot, null, 2), 'application/json');
+    try {
+      if (state.network) parseSnapshot(JSON.stringify(snapshot), state.network);
+      downloadText(`life-line-${Date.now()}.json`, JSON.stringify(snapshot, null, 2), 'application/json');
+      return true;
+    } catch (error) {
+      setImportError(`${t('exportValidationFailed')} ${error instanceof Error ? error.message : ''}`);
+      return false;
+    }
   };
   const readSnapshot = async (file: File) => {
     try {
       setImportError('');
       const snapshot = parseSnapshot(await file.text(), state.network ?? undefined);
-      if (snapshotConflict(snapshot, state.scenario)) setPendingSnapshot(snapshot);
+      if (snapshotConflict(snapshot, state.scenario, state)) setPendingSnapshot(snapshot);
       else state.importSnapshot(snapshot);
     } catch (error) { setImportError(`${t('snapshotError')} ${error instanceof Error ? error.message : ''}`); }
     if (fileInput.current) fileInput.current.value = '';
   };
   const replay = (nextStep: number, nextModel = model) => {
     const flag = nextStep === 0 ? null : nextStep === 1 ? modelFlags[nextModel].peak : modelFlags[nextModel].late;
-    state.updateScenario({ floodFlag: flag, name: `${nextStep === 0 ? t('dryBaseline') : nextStep === 1 ? t('peakDates') : t('lateDates')} — ${nextModel}` }, 'Historical replay step changed');
+    state.updateScenario({ floodFlag: flag, name: `${nextStep === 0 ? t('dryBaseline') : nextStep === 1 ? t('peakDates') : t('lateDates')} — ${t(nextModel === 'satellite' ? 'modelSatellite' : nextModel === 'depth' ? 'modelDepth' : 'modelTerrain')}` }, 'Historical replay step changed');
   };
   const floodLabel = (flag: FloodFlag | null) => !flag ? t('dryBaseline') : `${t(flag.startsWith('sat') ? 'modelSatellite' : flag.startsWith('dep') ? 'modelDepth' : 'modelTerrain')} · ${t(flag.endsWith('peak') ? 'peakDates' : 'lateDates')}`;
   return <>
@@ -67,12 +85,12 @@ export function ScenariosPanel() {
       <div className="button-grid"><button className="button primary" onClick={exportSnapshot} disabled={!state.network}><Download size={15} />{t('exportSnapshot')}</button><button className="button secondary" onClick={() => fileInput.current?.click()}><Upload size={15} />{t('importSnapshot')}</button></div>
       <input ref={fileInput} hidden type="file" accept="application/json" onChange={(event) => { const file = event.target.files?.[0]; if (file) void readSnapshot(file); }} />
       {importError && <div className="error-box" role="alert">{importError}</div>}
-      {pendingSnapshot && <div className="conflict-box"><strong>{t('conflictDetected')}</strong><p>{t('conflictExplanation')}</p><button className="button secondary" onClick={() => { state.importSnapshot({ ...pendingSnapshot, scenario: { ...pendingSnapshot.scenario, id: crypto.randomUUID(), name: `${pendingSnapshot.scenario.name} imported copy` } }); setPendingSnapshot(null); }}>{t('importCopy')}</button><button className="button danger" onClick={() => { state.importSnapshot(pendingSnapshot); setPendingSnapshot(null); }}>{t('replaceCurrent')}</button><button className="button text" onClick={() => setPendingSnapshot(null)}>{t('cancel')}</button></div>}
+      {pendingSnapshot && <div className="conflict-box"><strong>{t('conflictDetected')}</strong><p>{t('conflictExplanation')}</p><button className="button secondary" onClick={() => { state.importSnapshot({ ...pendingSnapshot, scenario: { ...pendingSnapshot.scenario, id: crypto.randomUUID(), name: pendingSnapshot.scenario.name } }); setPendingSnapshot(null); }}>{t('importCopy')}</button><button className="button danger" onClick={() => { state.importSnapshot(pendingSnapshot); setPendingSnapshot(null); }}>{t('replaceCurrent')}</button><button className="button text" onClick={() => setPendingSnapshot(null)}>{t('cancel')}</button></div>}
     </Section>
     <Section title={t('manualRiver')} description={t('manualRiverDesc')}>
-      <form noValidate onSubmit={(event) => { event.preventDefault(); const numericLevel = Number(level); const timestamp = new Date(observedAt); if (!station.trim()) { setObservationError(t('stationRequired')); return; } if (!level || !Number.isFinite(numericLevel) || numericLevel < 0) { setObservationError(t('invalidWaterLevel')); return; } if (Number.isNaN(timestamp.getTime())) { setObservationError(t('invalidObservationTime')); return; } state.addObservation({ id: crypto.randomUUID(), station: station.trim(), levelM: numericLevel, observedAt: timestamp.toISOString(), source: 'manual' }); setLevel(''); setObservationError(''); }}>
-        <label className="field">{t('station')}<input value={station} onChange={(event) => setStation(event.target.value)} required /></label>
-        <label className="field">{t('waterLevel')}<input type="number" step="0.01" min="0" value={level} onChange={(event) => setLevel(event.target.value)} required /></label>
+      <form noValidate onSubmit={(event) => { event.preventDefault(); const numericLevel = Number(level); const timestamp = new Date(observedAt); if (!station.trim()) { setObservationError('stationRequired'); return; } if (!level || !Number.isFinite(numericLevel) || numericLevel < 0) { setObservationError('invalidWaterLevel'); return; } if (Number.isNaN(timestamp.getTime())) { setObservationError('invalidObservationTime'); return; } state.addObservation({ id: crypto.randomUUID(), station: station.trim(), levelM: numericLevel, observedAt: timestamp.toISOString(), source: 'manual' }); setLevel(''); setObservationError(null); }}>
+        <label className="field">{t('station')}<input value={station} maxLength={200} onChange={(event) => setStation(event.target.value)} required /></label>
+        <label className="field">{t('waterLevel')}<input type="number" step="0.01" min="0" max="1000" value={level} onChange={(event) => setLevel(event.target.value)} required /></label>
         <label className="field">{t('observedAt')}<input type="datetime-local" value={observedAt} onChange={(event) => setObservedAt(event.target.value)} required /></label>
         {observationError && <div className="error-box" role="alert">{observationError}</div>}
         <button className="button primary" type="submit">{t('addObservation')}</button>
@@ -80,7 +98,7 @@ export function ScenariosPanel() {
       {state.observations.map((item) => <div className="observation" key={item.id}><strong>{item.station}: {item.levelM.toFixed(2)} m</strong><span>{new Date(item.observedAt).toLocaleString(state.language === 'bn' ? 'bn-BD' : 'en-GB')} · {t('manual')}</span></div>)}
     </Section>
     <Section title={t('resetWorkspace')} description={t('resetWorkspaceDesc')}>
-      {!resetConfirm ? <button className="button danger" onClick={() => setResetConfirm(true)}>{t('resetWorkspace')}</button> : <div className="conflict-box" role="alertdialog" aria-label={t('resetWorkspace')}><strong>{t('resetConfirmation')}</strong><p>{t('resetConfirmationDetail')}</p><div className="button-grid"><button className="button secondary" onClick={() => { exportSnapshot(); state.resetOperations(); setResetConfirm(false); }}>{t('exportAndReset')}</button><button className="button danger" onClick={() => { state.resetOperations(); setResetConfirm(false); }}>{t('resetWithoutExport')}</button><button className="button text" onClick={() => setResetConfirm(false)}>{t('cancel')}</button></div></div>}
+      {!resetConfirm ? <button ref={resetButton} className="button danger" onClick={() => setResetConfirm(true)}>{t('resetWorkspace')}</button> : <div className="conflict-box" role="alertdialog" data-reset-dialog tabIndex={-1} aria-label={t('resetWorkspace')}><strong>{t('resetConfirmation')}</strong><p>{t('resetConfirmationDetail')}</p><div className="button-grid"><button className="button secondary" onClick={() => { if (exportSnapshot()) state.resetOperations(); setResetConfirm(false); }}>{t('exportAndReset')}</button><button className="button danger" onClick={() => { state.resetOperations(); setResetConfirm(false); }}>{t('resetWithoutExport')}</button><button className="button text" onClick={() => setResetConfirm(false)}>{t('cancel')}</button></div></div>}
     </Section>
   </>;
 }

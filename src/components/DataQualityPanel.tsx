@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Database, FileCheck2 } from 'lucide-react';
 import { Badge, Section, formatNumber } from './UI';
 import { useT } from '../i18n/useTranslation';
+import { appPath } from '../data/paths';
 import type { MessageKey } from '../i18n/messages';
 
 const auditKeys: Record<string, MessageKey> = { junctions: 'junctions', roads: 'roads', motorRoads: 'motorRoads', bridges: 'bridges', hospitals: 'hospitals', areas: 'areas', population: 'population', noRoadAreas: 'noRoadAreas', noRoadPopulation: 'noRoadPopulation' };
@@ -18,7 +19,7 @@ export function DataQualityPanel() {
   const t = useT();
   const [audit, setAudit] = useState<Audit | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => { fetch('/data/audit.json').then((response) => { if (!response.ok) throw new Error('Audit unavailable'); return response.json(); }).then(setAudit).catch((reason) => setError(reason.message)); }, []);
+  useEffect(() => { fetch(appPath('data/audit.json')).then((response) => { if (!response.ok) throw new Error('Audit unavailable'); return response.json(); }).then(setAudit).catch((reason) => setError(reason.message)); }, []);
   if (error) return <div className="error-box">{t('auditUnavailable')}: {error}</div>;
   if (!audit) return <div className="panel-loading">{t('loadingAudit')}</div>;
   return <>

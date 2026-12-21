@@ -19,7 +19,7 @@ export function CommunitiesPanel() {
   const recordById = useMemo(() => new Map(communities.map((record) => [record.areaId, record])), [communities]);
   const priorities = useMemo(() => network && access ? prioritizeCommunities(network, access, communities, incidents, assignments) : [], [network, access, communities, incidents, assignments]);
   const rows = useMemo(() => {
-    let result = priorities.filter((item) => `${item.upazila} ${item.areaId} ${item.sectorId}`.toLowerCase().includes(query.toLowerCase()));
+    let result = priorities.filter((item) => `${item.upazila} ${displayUpazila(item.upazila, t)} ${item.areaId} ${item.sectorId}`.toLowerCase().includes(query.toLowerCase()));
     if (filter === 'no-contact') result = result.filter((item) => (recordById.get(item.areaId)?.lastContactHours ?? 0) >= 24);
     if (filter === 'no-assistance') result = result.filter((item) => !item.assistanceReceived);
     if (filter === 'conflicting') result = result.filter((item) => recordById.get(item.areaId)?.conflictingReports);

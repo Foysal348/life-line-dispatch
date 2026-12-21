@@ -15,7 +15,7 @@ test('local incident parser extracts the report and preserves local-parser prove
   await page.getByRole('button', { name: 'Parse locally' }).click();
   await expect(page.locator('.ai-draft')).toContainText('Sonagazi');
   await expect(page.locator('.ai-draft')).toContainText('50');
-  await expect(page.locator('.ai-draft')).toContainText('bridge-damage');
+  await expect(page.locator('.ai-draft')).toContainText('Bridge damage');
   await expect(page.locator('.ai-draft')).toContainText('Local parser');
   await page.getByRole('button', { name: 'Create unverified incident' }).click();
   await page.getByRole('button', { name: 'Dispatch', exact: true }).click();

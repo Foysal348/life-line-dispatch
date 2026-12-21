@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recommendAllocations, type Incident, type Resource } from '../../src/engines/allocation';
+import { recommendAllocations, waitingHoursForIncident, type Incident, type Resource } from '../../src/engines/allocation';
 
 const incident = (id: string, urgency: Incident['urgency'], createdAt: string, population = 100): Incident => ({
   id, title: id, areaId: 'A', junction: 1, population, urgency, createdAt, previousAssistance: false,
@@ -43,6 +43,13 @@ describe('allocation recommendations', () => {
     expect(result).toHaveLength(1);
     expect(result[0].resourceId).toBe('boat-resource');
     expect(result[0].explanation.join(' ')).toContain('navigability is not inferred');
+  });
+
+  it('accrues waiting time for current manual incidents while keeping simulated incidents deterministic', () => {
+    const current = { ...incident('current', 3, '2026-12-20T00:00:00.000Z'), source: 'manual' as const };
+    expect(waitingHoursForIncident(current, Date.parse('2026-12-20T04:00:00.000Z'))).toBe(4);
+    const simulated = incident('simulated', 3, '2024-08-24T10:00:00.000Z');
+    expect(waitingHoursForIncident(simulated, Date.parse('2026-12-20T04:00:00.000Z'))).toBe(2);
   });
 
   it('does not recommend incompatible or unverified requests', () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlaskConical, Wrench } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { analyzeRepairs, StaleAnalysisError } from '../workers/analysisClient';
@@ -12,10 +12,20 @@ export function InfrastructurePanel() {
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<RepairResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const requestVersion = useRef(0);
   const t = useT();
+  useEffect(() => {
+    requestVersion.current += 1;
+    setAnalysis(null); setPreview(null); setBusy(false); setError(null);
+  }, [scenario]);
   const run = async () => {
+    const version = ++requestVersion.current;
     setBusy(true); setError(null); setPreview(null);
-    try { setAnalysis(await analyzeRepairs(scenario)); } catch (reason) { if (!(reason instanceof StaleAnalysisError)) setError(reason instanceof Error ? reason.message : 'Repair analysis failed'); } finally { setBusy(false); }
+    try {
+      const result = await analyzeRepairs(scenario);
+      if (version === requestVersion.current) setAnalysis(result);
+    } catch (reason) { if (version === requestVersion.current && !(reason instanceof StaleAnalysisError)) setError(reason instanceof Error ? reason.message : 'Repair analysis failed'); }
+    finally { if (version === requestVersion.current) setBusy(false); }
   };
   const planCard = (plan: RepairResult) => <article className="repair-card" key={plan.roadIds.join('-')}><div><strong>{t('road')} {plan.roadIds.join(' + ')}</strong><p>{t('peopleReconnected', { count: formatNumber(plan.gainPopulation) })}</p><small>{plan.lengthM.toFixed(0)} m · {plan.bridge ? t('includesBridge') : t('roadSegment')}</small></div><div className="card-actions"><button className="button secondary" onClick={() => { setPreview(plan); selectRoad(plan.roadIds[0]); }}>{t('preview')}</button><button className="button primary" disabled={!preview || preview.roadIds.join() !== plan.roadIds.join()} title={!preview ? t('applyDisabled') : undefined} onClick={() => { updateScenario({ closedRoads: scenario.closedRoads.filter((id) => !plan.roadIds.includes(id)), reopenedRoads: [...new Set([...scenario.reopenedRoads, ...plan.roadIds])], mode: 'user-defined' }, 'Repair plan applied'); setPreview(null); }}>{t('apply')}</button></div></article>;
   return <>

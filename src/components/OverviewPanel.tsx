@@ -11,7 +11,7 @@ export function OverviewPanel() {
   if (!access) return <div className="panel-loading">{t('calculatingAccess')}</div>;
   const { summary } = access;
   return <>
-    <div className="scenario-callout"><Activity size={17} /><div><strong>{scenario.name}</strong><span>{t('historicalRecords')}</span></div></div>
+    <div className="scenario-callout"><Activity size={17} /><div><strong>{scenario.name === 'Feni 2024 practice' ? t('practiceScenario') : scenario.name}</strong><span>{t('historicalRecords')}</span></div></div>
     <div className="metric-grid">
       <Metric label={t('reachablePopulation')} value={formatNumber(summary.reachablePopulation)} detail={t('ofEstimatedTotal', { percent: (summary.reachablePopulation / summary.totalPopulation * 100).toFixed(1) })} tone="success" />
       <Metric label={t('newlyDisconnected')} value={formatNumber(summary.newlyDisconnectedPopulation)} detail={t(summary.newlyDisconnectedAreas === 1 ? 'populationAreaSingular' : 'populationAreas', { count: summary.newlyDisconnectedAreas })} tone="danger" />

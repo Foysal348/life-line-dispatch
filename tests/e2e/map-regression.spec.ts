@@ -39,8 +39,16 @@ test('production map renders real content, survives settling, resize, refresh, a
   await expect.poll(() => page.locator('.map-canvas').getAttribute('data-area-features')).toBe('0');
   await page.getByLabel('population', { exact: true }).check();
   await expect.poll(() => page.locator('.map-canvas').getAttribute('data-area-features')).toMatch(/[1-9]\d*/);
+  await page.getByRole('button', { name: 'Map layers' }).click();
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await page.getByRole('button', { name: 'Zoom out' }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByLabel('Search communities, roads, or facilities').fill('Feni - Sonagazi');
+  await page.locator('.search-results button').first().click();
+  await expect(page.locator('.map-canvas')).toHaveAttribute('data-selected-road-visible', 'true');
+  await page.getByRole('button', { name: 'Map layers' }).click();
+  await page.getByLabel('roads', { exact: true }).uncheck();
+  await expect(page.locator('.map-canvas')).toHaveAttribute('data-selected-road-visible', 'false');
 });
 
 test('latest scenario and hospital state arrive before lazy map readiness', async ({ page }) => {

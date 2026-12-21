@@ -30,6 +30,7 @@ interface AppState {
   view: View;
   selectedAreaId: string | null;
   selectedRoadId: number | null;
+  selectedHospitalId: string | null;
   language: Language;
   theme: 'light' | 'dark';
   online: boolean;
@@ -53,6 +54,7 @@ interface AppState {
   setOnline: (online: boolean) => void;
   selectArea: (id: string | null) => void;
   selectRoad: (id: number | null) => void;
+  selectHospital: (id: string | null) => void;
   updateScenario: (change: Partial<Scenario>, action?: string) => void;
   toggleRoad: (roadId: number) => void;
   setHospitalStatus: (hospitalId: string, status: HospitalStatus) => void;
@@ -77,7 +79,7 @@ function activity(action: string, detail: string): Activity {
 
 export const useAppStore = create<AppState>((set, get) => ({
   network: null, boundaries: null, loading: true, error: null, notice: null,
-  scenario: initialScenario, access: null, analysisBusy: true, analysisError: null, analysisRevision: 0, view: 'overview', selectedAreaId: null, selectedRoadId: null,
+  scenario: initialScenario, access: null, analysisBusy: true, analysisError: null, analysisRevision: 0, view: 'overview', selectedAreaId: null, selectedRoadId: null, selectedHospitalId: null,
   ...loadPreferences(), online: navigator.onLine,
   incidents: [], resources: [], assignments: [], activity: [], communities: [], camps: [], observations: [],
   past: [], future: [], savedScenarios: [],
@@ -102,7 +104,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   setAnalysisError: (analysisError) => set({ analysisError, analysisBusy: false }),
   retryAnalysis: () => set({ analysisRevision: get().analysisRevision + 1, analysisError: null, analysisBusy: true }),
   setView: (view) => set({ view }), setLanguage: (language) => set({ language }), setTheme: (theme) => set({ theme }),
-  setOnline: (online) => set({ online }), selectArea: (selectedAreaId) => set({ selectedAreaId }), selectRoad: (selectedRoadId) => set({ selectedRoadId }),
+  setOnline: (online) => set({ online }), selectArea: (selectedAreaId) => set({ selectedAreaId, selectedRoadId: null }), selectRoad: (selectedRoadId) => set({ selectedRoadId, selectedAreaId: null }),
+  selectHospital: (selectedHospitalId) => set({ selectedHospitalId, view: 'facilities' }),
   updateScenario: (change, action = 'Scenario updated') => {
     const current = get().scenario;
     const next = { ...current, ...change };
@@ -144,7 +147,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
   saveScenario: () => {
-    const scenario = { ...get().scenario, id: crypto.randomUUID(), name: `${get().scenario.name} copy` };
+    const scenario = { ...get().scenario, id: crypto.randomUUID(), name: get().scenario.name };
     set({ savedScenarios: [...get().savedScenarios, scenario], notice: 'scenarioSaved' });
   },
   addIncident: (incident) => set({ incidents: [incident, ...get().incidents], activity: [activity('Incident created', incident.title), ...get().activity] }),

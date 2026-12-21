@@ -5,7 +5,7 @@ Last updated: 2026-12-20
 ## Current state
 
 - All fifteen planned phases are implemented and verified at the documented simulation/decision-support scope.
-- Final regression: 42/42 unit tests and 28/28 production browser tests pass.
+- Final regression: 48/48 unit tests and 40/40 production browser tests pass.
 - Actual performance met the documented readiness and closure targets in two local runs.
 - Runtime Fireworks inference remains optional and unconfigured; manual incident workflows are verified.
 - External deployment and competition submission have not occurred.
@@ -28,7 +28,7 @@ Last updated: 2026-12-20
 | 11 | Flood simulation and replay | Scenario commands | Verified | Replay, dry calculations, external-state synchronization | No live forecast | Integrate only authorized verified feed |
 | 12 | AI incident intelligence | Optional runtime credentials | Verified implementation; runtime blocked by credentials | Plain/fenced/malformed/schema/credential/failure tests | No live inference claim | Configure server credentials separately if approved |
 | 13 | Offline, localization, reporting | Integrated domain state | Verified | Offline all sections, snapshots, localization, print/CSV, recovery | Prepared-device/browser specific | Test additional target devices |
-| 14 | Comprehensive QA | Integrated application | Verified | 42 unit and 28 browser tests; benchmarks and visual review | No field validation | Maintain regression suite |
+| 14 | Comprehensive QA | Integrated application | Verified | 48 unit and 40 browser tests; benchmarks and visual review | No field validation | Maintain regression suite |
 | 15 | Documentation and release preparation | Verified application | Verified locally | Docs, disclosures, screenshots, reproducible build and Git checks | External deployment/submission not authorized | Deploy only after separate approval |
 
 ## Resume instructions

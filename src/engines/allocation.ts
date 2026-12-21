@@ -39,13 +39,18 @@ export interface AllocationRecommendation {
   explanation: string[];
 }
 
-export function recommendAllocations(incidents: Incident[], resources: Resource[], now = Date.now(), routeDistances?: Record<string, Float64Array>): AllocationRecommendation[] {
+export function waitingHoursForIncident(incident: Incident, now = Date.now(), simulationNow = Date.parse('2024-08-24T12:00:00.000Z')): number {
+  const reference = incident.source === 'simulated' ? simulationNow : now;
+  return Math.max(0, reference - Date.parse(incident.createdAt)) / 3600000;
+}
+
+export function recommendAllocations(incidents: Incident[], resources: Resource[], now = Date.now(), routeDistances?: Record<string, Float64Array>, simulationNow = Date.parse('2024-08-24T12:00:00.000Z')): AllocationRecommendation[] {
   const waiting = incidents.filter((incident) => incident.status === 'waiting' && incident.verified);
   const available = resources.filter((resource) => resource.available);
   const recommendations: AllocationRecommendation[] = [];
   const used = new Set<string>();
   const ranked = waiting.map((incident) => {
-    const waitingHours = Math.max(0, now - Date.parse(incident.createdAt)) / 3600000;
+    const waitingHours = waitingHoursForIncident(incident, now, simulationNow);
     return { incident, waitingHours, priority: incident.urgency * 100 + waitingHours * 8 + (incident.previousAssistance ? 0 : 25) + Math.log10(Math.max(1, incident.population)) * 10 };
   }).sort((a, b) => b.priority - a.priority || a.incident.id.localeCompare(b.incident.id));
   for (const { incident, waitingHours, priority } of ranked) {

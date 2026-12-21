@@ -1,4 +1,5 @@
 import type { FloodFlag, GeoBoundaryCollection, HospitalKind, NetworkData, Road } from './types';
+import { appPath } from './paths';
 
 type CompactRoad = [number, number, number, number, number, number, number, number, number[]];
 type CompactHospital = [string, string, HospitalKind, number, number, number];
@@ -85,7 +86,8 @@ export function parseNetwork(compact: CompactNetwork): NetworkData {
 }
 
 export async function loadNetwork(): Promise<{ network: NetworkData; boundaries: GeoBoundaryCollection }> {
-  const [networkResponse, boundaryResponse] = await Promise.all([fetch('/data/feni.json'), fetch('/data/upazilas.geojson')]);
+  const asset = (path: string) => typeof document === 'undefined' ? new URL(`../${path}`, self.location.href).toString() : appPath(path);
+  const [networkResponse, boundaryResponse] = await Promise.all([fetch(asset('data/feni.json')), fetch(asset('data/upazilas.geojson'))]);
   if (!networkResponse.ok || !boundaryResponse.ok) throw new Error('Local geographic data could not be loaded');
   const [compact, boundaries] = await Promise.all([networkResponse.json(), boundaryResponse.json()]);
   return { network: parseNetwork(compact), boundaries };

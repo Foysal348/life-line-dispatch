@@ -42,3 +42,10 @@ The initial audit was followed by application implementation. Current recovery c
 - Added unmet-allocation reasons, nearest-feasible resource selection, immediate operational persistence, safe reset, and scenario history regression tests.
 - Corrected map interactions, dark mode, search, mobile navigation, facility/location display names, and Bengali terminology with a bundled local font.
 - Recorded BUG-32 through BUG-41 for the additional external-review findings.
+
+## 2026-12-21 — Independent stability audit
+
+- Baseline passed 42 unit and 28 browser tests before the deeper audit.
+- Added and verified BUG-42 through BUG-64 for snapshot lifecycle/operational conflicts, historical community state, real waiting time, stale analyses, route errors, draft edits, localization, accessibility, and hosting lifecycle issues.
+- Final verification: 48/48 unit tests and 40/40 browser tests passed after the final human-readable label assertion correction.
+- Added full language/theme axe coverage, reset keyboard focus, Unicode duplicate review, AI ordering/timeouts, and subpath production rendering.

@@ -18,6 +18,7 @@ export interface CommunityPriority {
   responseStatus: CommunityResponseStatus;
   assistanceReceived: boolean;
   lastAssistanceAt: string | null;
+  hasUnassignedNeed: boolean;
   confidence: 'historical-estimate' | 'simulated-operational';
 }
 
@@ -27,18 +28,28 @@ export function communitySectorId(areaId: string): string {
 }
 
 export function deriveCommunityResponse(areaId: string, incidents: Incident[], assignments: Assignment[]): {
-  status: CommunityResponseStatus; assistanceReceived: boolean; lastAssistanceAt: string | null;
+  status: CommunityResponseStatus; assistanceReceived: boolean; lastAssistanceAt: string | null; hasUnassignedNeed: boolean;
 } {
-  const incidentIds = new Set(incidents.filter((incident) => incident.areaId === areaId).map((incident) => incident.id));
+  const relatedIncidents = incidents.filter((incident) => incident.areaId === areaId);
+  const incidentIds = new Set(relatedIncidents.map((incident) => incident.id));
   const related = assignments.filter((assignment) => incidentIds.has(assignment.incidentId));
   const resolved = related.filter((assignment) => assignment.status === 'resolved');
   const lastAssistanceAt = resolved.map((item) => item.resolvedAt).filter(Boolean).sort().at(-1) ?? null;
-  if (related.some((item) => item.status === 'arrived')) return { status: 'arrived', assistanceReceived: resolved.length > 0, lastAssistanceAt };
-  if (related.some((item) => item.status === 'departed')) return { status: 'en-route', assistanceReceived: resolved.length > 0, lastAssistanceAt };
-  if (related.some((item) => item.status === 'assigned')) return { status: 'assigned', assistanceReceived: resolved.length > 0, lastAssistanceAt };
-  if (resolved.length) return { status: 'resolved', assistanceReceived: true, lastAssistanceAt };
-  if (related.some((item) => item.status === 'cancelled')) return { status: 'cancelled', assistanceReceived: false, lastAssistanceAt: null };
-  return { status: 'unassigned', assistanceReceived: false, lastAssistanceAt: null };
+  const assistanceReceived = resolved.length > 0;
+  const activeIncidentIds = new Set(related.filter((item) => ['assigned', 'departed', 'arrived'].includes(item.status)).map((item) => item.incidentId));
+  const pending = relatedIncidents.filter((incident) => ['waiting', 'draft'].includes(incident.status) && !activeIncidentIds.has(incident.id));
+  const hasUnassignedNeed = pending.length > 0;
+  if (related.some((item) => item.status === 'arrived')) return { status: 'arrived', assistanceReceived, lastAssistanceAt, hasUnassignedNeed };
+  if (related.some((item) => item.status === 'departed')) return { status: 'en-route', assistanceReceived, lastAssistanceAt, hasUnassignedNeed };
+  if (related.some((item) => item.status === 'assigned')) return { status: 'assigned', assistanceReceived, lastAssistanceAt, hasUnassignedNeed };
+  if (pending.length) {
+    const pendingIds = new Set(pending.map((incident) => incident.id));
+    const cancelled = related.some((item) => item.status === 'cancelled' && pendingIds.has(item.incidentId));
+    return { status: cancelled ? 'cancelled' : 'unassigned', assistanceReceived, lastAssistanceAt, hasUnassignedNeed };
+  }
+  if (resolved.length) return { status: 'resolved', assistanceReceived, lastAssistanceAt, hasUnassignedNeed };
+  if (related.some((item) => item.status === 'cancelled')) return { status: 'cancelled', assistanceReceived, lastAssistanceAt, hasUnassignedNeed };
+  return { status: 'unassigned', assistanceReceived, lastAssistanceAt, hasUnassignedNeed };
 }
 
 export function prioritizeCommunities(network: NetworkData, access: AccessResult, records: CommunityRecord[], incidents: Incident[] = [], assignments: Assignment[] = []): CommunityPriority[] {
@@ -57,8 +68,8 @@ export function prioritizeCommunities(network: NetworkData, access: AccessResult
     if (state.status === 'previously-disconnected') add('existing-access', 'Pre-existing road access gap', 20);
     if (state.status === 'no-road' || state.status === 'unknown') add('uncertainty', 'Access information uncertain', 15);
     if (!assistanceReceived) add('assistance', 'No confirmed assistance', 15);
-    if (response.status === 'unassigned') add('assignment', 'No assigned team', 8);
-    if (response.status === 'cancelled') add('assignment', 'Cancelled assignment needs review', 12);
+    if (response.hasUnassignedNeed) add('assignment', 'No assigned team', 8);
+    if (response.status === 'cancelled') add('cancelled', 'Cancelled assignment needs review', 12);
     if (record.conflictingReports) add('conflict', 'Conflicting reports need review', 18);
     add('population', 'Estimated population factor', Math.round(Math.log10(Math.max(1, area.population)) * 3));
     const score = factors.reduce((sum, factor) => sum + factor.points, 0);
@@ -70,7 +81,7 @@ export function prioritizeCommunities(network: NetworkData, access: AccessResult
       areaId: area.id, sectorId: communitySectorId(area.id), score,
       category,
       factors, reasons, population: area.population, upazila: area.upazila, lon: area.lon, lat: area.lat,
-      responseStatus: response.status, assistanceReceived, lastAssistanceAt: response.lastAssistanceAt,
+      responseStatus: response.status, assistanceReceived, lastAssistanceAt: response.lastAssistanceAt, hasUnassignedNeed: response.hasUnassignedNeed,
       confidence: 'simulated-operational' as const,
     }];
   }).sort((a, b) => b.score - a.score || a.areaId.localeCompare(b.areaId));

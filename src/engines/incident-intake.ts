@@ -15,9 +15,9 @@ export interface LocalIncidentDraft {
 }
 
 const aliases: Record<string, string[]> = {
-  'Feni Sadar': ['feni sadar', 'feni'], Sonagazi: ['sonagazi'], Fulgazi: ['fulgazi'],
-  Parashuram: ['parashuram', 'parshuram'], Daganbhuiyan: ['daganbhuiyan'],
-  Chhagalnaiya: ['chhagalnaiya', 'chagalnaiya', 'chagalnaiya'],
+  'Feni Sadar': ['feni sadar', 'feni', '\u09ab\u09c7\u09a8\u09c0 \u09b8\u09a6\u09b0'], Sonagazi: ['sonagazi', '\u09b8\u09cb\u09a8\u09be\u0997\u09be\u099c\u09c0'], Fulgazi: ['fulgazi', '\u09ab\u09c1\u09b2\u0997\u09be\u099c\u09c0'],
+  Parashuram: ['parashuram', 'parshuram', '\u09aa\u09b0\u09be\u09b6\u09c1\u09b0\u09be\u09ae'], Daganbhuiyan: ['daganbhuiyan', '\u09a6\u09be\u0997\u09a8\u09ad\u09c1\u0987\u09af\u09bc\u09be'],
+  Chhagalnaiya: ['chhagalnaiya', 'chagalnaiya', '\u099b\u09be\u0997\u09b2\u09a8\u09c7\u09af\u09bc\u09be'],
 };
 
 function parseNumber(value: string): number {

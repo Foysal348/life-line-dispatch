@@ -20,7 +20,7 @@ export function MapView() {
   const shell = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
-  const { network, boundaries, scenario, access, selectedAreaId, selectedRoadId, selectArea, selectRoad, setView, theme, language } = useAppStore();
+  const { network, boundaries, scenario, access, selectedAreaId, selectedRoadId, selectArea, selectRoad, selectHospital, theme, language } = useAppStore();
   const t = useT();
   const [layers, setLayers] = useState({ roads: true, population: true, boundaries: true, flood: true });
   const [showLayers, setShowLayers] = useState(false);
@@ -55,6 +55,7 @@ export function MapView() {
   useEffect(() => {
     if (!container.current || !network || !boundaries) return;
     let disposed = false;
+    let hasLoaded = false;
     setStatus('loading'); setError('');
     const webglProbe = document.createElement('canvas');
     if (!webglProbe.getContext('webgl2') && !webglProbe.getContext('webgl')) {
@@ -84,6 +85,7 @@ export function MapView() {
       const current = latest.current;
       const visibility = (value: boolean) => value ? 'visible' : 'none';
       instance.setLayoutProperty('roads-line', 'visibility', visibility(current.layers.roads));
+      instance.setLayoutProperty('selected-road', 'visibility', visibility(current.layers.roads));
       for (const id of ['area-fill', 'area-outline', 'selected-area']) instance.setLayoutProperty(id, 'visibility', visibility(current.layers.population));
       for (const id of ['boundary-fill', 'boundary-line']) instance.setLayoutProperty(id, 'visibility', visibility(current.layers.boundaries));
       instance.setLayoutProperty('flood-line', 'visibility', visibility(current.layers.flood && Boolean(current.scenario.floodFlag)));
@@ -105,11 +107,12 @@ export function MapView() {
         element.textContent = '+'; element.title = `${displayHospitalName(hospital, language, t)}: ${t(hospitalStatus)}`;
         element.dataset.hospitalId = hospital.id; element.dataset.status = hospitalStatus;
         element.setAttribute('aria-label', t('inspectFacility', { name: displayHospitalName(hospital, language, t), status: t(hospitalStatus) }));
-        element.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); setView('facilities'); });
+        element.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); selectHospital(hospital.id); });
         markers.current.push(new maplibregl.Marker({ element }).setLngLat([hospital.lon, hospital.lat]).addTo(instance));
       }
     };
     instance.once('load', () => {
+      hasLoaded = true;
       if (disposed) return;
       const current = latest.current;
       instance.addSource('boundaries', { type: 'geojson', data: current.boundaries! });
@@ -145,8 +148,11 @@ export function MapView() {
       container.current.dataset.areaFeatures = String(areas);
     });
     instance.on('error', (event) => {
-      if (!disposed && status !== 'ready' && !instance.loaded()) {
+      if (disposed) return;
+      if (!hasLoaded && !instance.loaded()) {
         setStatus('error'); setError(event.error?.message || 'Geographic rendering failed');
+      } else if (hasLoaded) {
+        setError(event.error?.message || 'A geographic update failed');
       }
     });
     let previousWidth = container.current?.getBoundingClientRect().width ?? 0;
@@ -190,6 +196,7 @@ export function MapView() {
     const instance = map.current; if (!instance || status !== 'ready') return;
     const visibility = (value: boolean) => value ? 'visible' : 'none';
     instance.setLayoutProperty('roads-line', 'visibility', visibility(layers.roads));
+    instance.setLayoutProperty('selected-road', 'visibility', visibility(layers.roads));
     for (const id of ['area-fill', 'area-outline', 'selected-area']) instance.setLayoutProperty(id, 'visibility', visibility(layers.population));
     for (const id of ['boundary-fill', 'boundary-line']) instance.setLayoutProperty(id, 'visibility', visibility(layers.boundaries));
     instance.setLayoutProperty('flood-line', 'visibility', visibility(layers.flood && Boolean(scenario.floodFlag)));
@@ -214,6 +221,15 @@ export function MapView() {
     document.addEventListener('fullscreenchange', onFullscreen);
     return () => document.removeEventListener('fullscreenchange', onFullscreen);
   }, []);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.fullscreenElement) setFullscreen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [fullscreen]);
 
   const toggleFullscreen = async () => {
     try {
@@ -241,14 +257,15 @@ export function MapView() {
   }, [fullscreen]);
 
   return <div ref={shell} className={`map-shell${fullscreen && !document.fullscreenElement ? ' map-fallback-fullscreen' : ''}`} data-map-state={status}>
-    <div ref={container} className="map-canvas" role="region" aria-label={t('mapLabel')} aria-busy={status === 'loading'} data-flood-flag={scenario.floodFlag ?? ''} data-closed-count={closed.size} />
+    <span id="map-keyboard-hint" className="sr-only">{t('keyboardMapHint')}</span>
+    <div ref={container} className="map-canvas" role="region" aria-label={t('mapLabel')} aria-describedby="map-keyboard-hint" aria-busy={status === 'loading'} data-flood-flag={scenario.floodFlag ?? ''} data-closed-count={closed.size} data-selected-road-visible={layers.roads && selectedRoadId !== null ? 'true' : 'false'} />
     {status === 'loading' && <div className="map-state"><div className="loading-bar" /><strong>{t('loadingMap')}</strong></div>}
     {status === 'error' && <div className="map-state map-error" role="alert"><strong>{t('mapUnavailable')}</strong><p>{error || t('mapInitError')}</p><button className="button primary" onClick={() => setRetryKey((value) => value + 1)}><RotateCcw size={15} />{t('retryMap')}</button></div>}
     {error && status === 'ready' && <div className="map-warning" role="alert">{error}<button onClick={() => setError('')}>{t('dismiss')}</button></div>}
     <div className="map-tools">
       <button className="icon-button" disabled={status !== 'ready'} onClick={() => map.current?.zoomIn()} aria-label={t('zoomIn')}><Plus size={18} /></button>
       <button className="icon-button" disabled={status !== 'ready'} onClick={() => map.current?.zoomOut()} aria-label={t('zoomOut')}><Minus size={18} /></button>
-      <button className="icon-button" disabled={status !== 'ready'} onClick={() => setShowLayers(!showLayers)} aria-label={t('mapLayers')}><Layers size={18} /></button>
+      <button className="icon-button" disabled={status !== 'ready'} onClick={() => { if (window.innerWidth <= 850) { selectRoad(null); selectArea(null); } setShowLayers(!showLayers); }} aria-label={t('mapLayers')}><Layers size={18} /></button>
       <button className="icon-button" disabled={status !== 'ready'} onClick={() => void toggleFullscreen()} aria-label={fullscreen ? t('exitFullscreen') : t('fullscreen')}>{fullscreen ? <Minimize size={18} /> : <Expand size={18} />}</button>
     </div>
     {showLayers && <div className="layer-menu"><strong>{t('mapLayers')}</strong>{Object.entries(layers).map(([key, value]) => <label key={key}><input type="checkbox" checked={value} onChange={() => setLayers({ ...layers, [key]: !value })} />{t(key === 'roads' ? 'roadsLayer' : key === 'population' ? 'populationLayer' : key === 'boundaries' ? 'boundariesLayer' : 'floodLayer')}</label>)}</div>}

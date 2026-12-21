@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react';
+import { translate, type Language } from '../i18n/messages';
+
+function currentLanguage(): Language { return typeof document !== 'undefined' && document.documentElement.lang === 'bn' ? 'bn' : 'en'; }
 
 export function Metric({ label, value, detail, tone = 'default' }: { label: string; value: string; detail?: string; tone?: 'default' | 'danger' | 'warning' | 'success' }) {
   return <div className={`metric metric-${tone}`}><span>{label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</div>;
@@ -16,5 +19,5 @@ export function EmptyState({ title, detail }: { title: string; detail: string })
   return <div className="empty-state"><strong>{title}</strong><p>{detail}</p></div>;
 }
 
-export function formatNumber(value: number): string { return Math.round(value).toLocaleString('en-US'); }
-export function formatDistance(metres: number | null): string { return metres === null ? 'Unknown' : metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`; }
+export function formatNumber(value: number): string { return Math.round(value).toLocaleString(currentLanguage() === 'bn' ? 'bn-BD' : 'en-US'); }
+export function formatDistance(metres: number | null): string { return metres === null ? translate(currentLanguage(), 'unknown') : metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`; }
